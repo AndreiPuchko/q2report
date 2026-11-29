@@ -15,6 +15,8 @@ Use Q2Report to add hard-copy document generation to desktop and server applicat
 - reports and catalogues;
 - labels and other printable documents;
 - document previews and downloadable exports.
+- structured registers and ledgers, including inventory and accounts receivable;
+- documents with totals, subtotals, and any number of nested group headers and footers.
 
 Applications can build layouts in Python or load reusable JSON templates created by a report editor.
 
@@ -30,6 +32,7 @@ The platform can focus on producing structured data and a report description, wh
 - **Consistent document structure:** one layout controls repeated sections, tables, headers, footers, grouping, and styles.
 - **Structured data binding:** named datasets and formulas are available in cells.
 - **Rich formatting:** styles, cell merging, images, rich text, number formats, and aggregation.
+- **Hierarchical totals:** aggregate functions and arbitrarily nested group headers and footers for registers, inventories, liabilities, and other structured ledgers.
 - **JSON reports:** complete report definitions can be stored, edited, exchanged, or generated programmatically.
 - **Python integration:** Q2Report can be added to any Python application.
 - **PyPI installation:** no custom framework or application host is required.
