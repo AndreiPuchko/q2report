@@ -371,8 +371,16 @@ table.set_cell(
 - `row=-1` selects the last existing row.
 - `rowspan` and `colspan` merge cells.
 - `format` controls date, number, currency, or image output.
-- `name` gives the cell a formula name for totals and other expressions.
+- `name` saves the cell's calculated content under a name. Subsequent cells can use it in formulas as `{name}`; this is useful for intermediate calculations such as VAT and helps avoid repeating formulas.
 - `style` overrides the section style for this cell.
+
+For example, calculate the net amount once, then reuse it to calculate VAT and the total:
+
+```python
+table.set_cell(0, 0, "{num(price) * num(qt)}", name="net_amount")
+table.set_cell(0, 1, "{num(net_amount) * num(vat_rate) / 100}", name="vat_amount")
+table.set_cell(0, 2, "{num(net_amount) + num(vat_amount)}", format="F2")
+```
 
 Setting a cell automatically extends the row-height list if necessary.
 
@@ -404,8 +412,10 @@ The expression evaluator allows a limited set of functions:
 - `max`
 - `len`
 - `round`
-- `num`
+- `num` converts a value to `Decimal` for numeric calculations. If the value cannot be converted, it returns `0`.
 - `q2image` / `image`
+
+`q2image(image, width=0, height=0)` (also available as `image`) accepts an image file path or Base64 data. Width and height are in centimeters. If both are omitted, the image uses the containing cell's column width and its height is calculated from the image's aspect ratio, just like `format="I"`. If only one dimension is specified, the other is calculated to preserve the aspect ratio. If both are specified, the image may be stretched.
 
 Call a Python function stored on the report with `report.set_data()`:
 
@@ -479,6 +489,17 @@ report.set_cell(0, 1, "<base64-data>", format="I")
 ```
 
 PNG and JPEG data are detected. The optional arguments in `I` can control width and height.
+
+Image dimensions are specified in centimeters, like page and column dimensions. In an image format, the value after `I` is the width and the value after `*` is the height:
+
+| Format | Image size |
+|---|---|
+| `I` | Fit to the cell's column width; calculate height from the image's aspect ratio. |
+| `I5` | Width 5 cm; calculate height from the aspect ratio. |
+| `I*3` | Height 3 cm; calculate width from the aspect ratio. |
+| `I5*3` | Width 5 cm and height 3 cm. Both dimensions are fixed, so the image may be stretched. |
+
+For example, `report.set_cell(0, 0, "<base64-data>", format="I5*3")` displays the image at 5 cm by 3 cm. If both dimensions are omitted, the image uses the cell's column width and keeps its aspect ratio.
 
 ## Create table headers and footers
 
