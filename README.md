@@ -1,154 +1,109 @@
-# The light Python report builder.
+# Q2Report
 
-Converts data into formatted text (**PDF**, **XLSX**, **DOCX**, **HTML**):
+Q2Report is a lightweight Python report builder for creating formatted reports in PDF, XLSX, DOCX, and HTML.
 
-```python
-data = {'data_source1':[{'col1': 'value row1', ....}, ...],
-        'data_source2':[{'col_1': 'valie_row1', ....}, ...],
-        }
+It combines a report layout (pages, columns, rows, and cells) with named data sets, expressions, styles, images, tables, grouping, headers, and footers.
+
+## Installation
+
+Python 3.8.1 or newer is required.
+
+```bash
+pip install q2report
 ```
 
-Available formatting (styling options):
-
-```json
-"style": {
-        "font-family": "Arial",
-        "font-size": "10pt",
-        "font-weight": "normal",  # bold
-        "text-decoration": "",  # underline
-        "font-style": "",  # italic
-        "color": "black",  # font color
-        "background": "white",  # background color
-        "border-color": "black",  # border color
-        "border-width": "1 1 1 1",
-        "padding": "0.05cm 0.05cm 0.05cm 0.05cm",
-        "text-align": "left",
-        "vertical-align": "top",
-  }
-```
-
-## Concept
-
-The report definition consists of sections (Report, Pages, Columns, Rows, Cells).  
-Each section inherits style from previous and may override some styling options.  
-\*see examples in folder **test_data\***
+## Quick start
 
 ```python
-Report:      # top-level report object containing the base style
-    Pages:   # page size, margins, and page-level styles
-        Columns:    # column widths: fixed, %, or auto-width; supports styles
-            Rows:   # row heights: auto, fixed, minimum, or maximum; supports styles
-                    # rows may be data-bound and can include subsections:
-                    # header, footer, group-header, group-footer
-                Cells:  # contain plain text and data placeholders — {col1} (f-strings style)
-                        # support aggregate functions — {sum:col1}
-                        # support basic HTML formatting: <b> <i> <u> <br>
-            Rows:
-                Cells:  # cells can be merged (span)
-            ...
-        Columns:
-            ...
-    Pages:
-        ...
-    ...```
+from q2report import Q2Report
 
----
+report = Q2Report()
+report.set_style(report.make_style(border_width="1"))
+report.add_page(page_width=21, page_height=29.7)
+report.add_column(width="40%")
+report.add_column(width="60%")
+report.add_rows(heights=[0, 0])
 
-## Main API (`Q2Report`)
+report.set_cell(0, 0, "Name")
+report.set_cell(0, 1, "{rep.d.people.name}")
 
-### Initialization
-
-```python
-from q2report.q2report import Q2Report
-
-report = Q2Report(style={...})
-```
-
-### Adding Pages and Columns
-
-```python
-report.add_page(page_width=21, page_height=29.7, page_margin_left=2, page_margin_right=1)
-report.add_columns(page_index=0, widths=[5, 5, 5], style={...})
-```
-
-### Adding Rows and Cells
-
-```python
-rows = report.add_rows(page_index=0, columns_index=0, heights=[1, 1, 1], style={...})
-rows.set_cell(0, 0, "{col1}", style={"font-weight": "bold"})
-rows.set_cell(1, 0, "{sum:col2}", format="F2")
-```
-
-Or directly via report:
-
-```python
-report.set_cell(0, 1, "Some value", page_index=0, columns_index=0, rows_index=0)
-```
-
-### Data Binding
-
-- Use `{column_name}` in cell data to bind to data source columns.
-- Use `{sum:column_name}` for aggregation in table footers or group footers.
-
-### Grouping and Aggregation
-
-```python
-rows.add_table_group(
-    groupby="col1",
-    header=Q2Report_rows(...),
-    footer=Q2Report_rows(...)
+report.run(
+    "temp/report.pdf",
+    data={
+        "people": [
+            {"name": "Ada"},
+            {"name": "Grace"},
+        ]
+    },
 )
 ```
 
-### Rendering
+This example opens the PDF automatically after rendering. Set `open_output_file=False` to suppress that behavior.
+
+## A data-driven table
 
 ```python
-report.run(output_file="output.pdf", data=data)
-```
-
-- Supported output types: `"html"`, `"pdf"`, `"xlsx"`, `"docx"`
-
----
-
-## Features
-
-- **Flexible styling**: Inherit and override styles at any level.
-- **Data-driven**: Bind data sources to tables, rows, and cells.
-- **Aggregates**: Built-in support for `{sum:col}` and similar formulas.
-- **Grouping**: Group rows by one or more columns, with group headers/footers.
-- **Images**: Embed images using `{q2image(path)}` or cell format `"I"`.
-- **Multi-format output**: Export to HTML, PDF, XLSX, DOCX.
-- **Custom formulas**: Use Python expressions in `{...}`.
-
----
-
-## Example
-
-```python
-from q2report.q2report import Q2Report
+from q2report import Q2Report, Q2Report_rows
 
 report = Q2Report()
 report.add_page()
-report.add_columns(widths=[5, 5, 5])
-rows = report.add_rows(heights=[1, 1, 1])
-rows.set_cell(0, 0, "Header 1", style={"font-weight": "bold"})
-rows.set_cell(0, 1, "Header 2", style={"font-weight": "bold"})
-rows.set_cell(1, 0, "{col1}")
-rows.set_cell(1, 1, "{col2:F2}")
-report.run(output_file="report.pdf", data={"data_source": [{"col1": "A", "col2": 123456}]})
+report.add_column(width=3)
+report.add_column(width=3)
+
+table = Q2Report_rows(
+    role="table",
+    data_source="items",
+    style=report.make_style(border_width="0 0 1 0"),
+)
+table.set_cell(0, 0, "{name}")
+table.set_cell(0, 1, "{num(price)*num(qt)}", format="F2", name="line_total")
+
+header = Q2Report_rows()
+header.set_cell(0, 0, "Item")
+header.set_cell(0, 1, "Total")
+table.set_table_header(header)
+
+footer = Q2Report_rows()
+footer.set_cell(0, 0, "Grand total")
+footer.set_cell(0, 1, "{sum:num(line_total)}", format="F2")
+table.set_table_footer(footer)
+
+report.add_rows(rows=table)
+report.run(
+    "temp/report.xlsx",
+    data={
+        "items": [
+            {"name": "Pen", "price": "2.50", "qt": 10},
+            {"name": "Notebook", "price": "4.00", "qt": 3},
+        ]
+    },
+)
 ```
 
----
+## Supported output
 
-## Advanced
+The output format is inferred from the file extension:
 
-- **Custom styles**: Use `Q2Report.make_style(...)` to generate style dicts.
-- **Direct JSON**: You can load report definitions from JSON files or strings.
-- **Accessing data**: Use `report.d.<dataset>` for advanced row access in formulas.
+- `.html`
+- `.pdf`
+- `.xlsx`
+- `.docx`
 
----
+You can pass `output_type` explicitly if needed.
 
-## See Also
+## Documentation
 
-- [test_data/](test_data/) for more examples.
-- [q2report.py](q2report/q2report.py) for full API and docstrings.
+- [Documentation index](docs/index.md)
+- [How-to guide](docs/howto.md)
+- [Report JSON format](docs/json-format.md)
+- [API reference](docs/api.md)
+- [Demos](demo/)
+- [JSON examples](test_data/)
+
+## Running the demos
+
+```bash
+python demo/demo.py
+```
+
+Most individual demo modules expose a `demo(type="pdf", open_output_file=True)` function.

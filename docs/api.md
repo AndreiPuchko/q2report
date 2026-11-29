@@ -1,0 +1,263 @@
+# API reference
+
+## Imports
+
+```python
+from q2report import Q2Report, Q2Report_rows
+```
+
+The package also exports `__version__`:
+
+```python
+from q2report.version import __version__
+```
+
+## `Q2Report`
+
+```python
+Q2Report(style=None)
+```
+
+Creates a report. `style` is an optional report-level style dictionary.
+
+### Style methods
+
+#### `make_style(...)`
+
+Style helper that returns a dictionary for use with `set_style()`, `add_page()`, `add_columns()`, `add_rows()`, and `set_cell()`. It is not a named style object and does not apply a style by itself.
+
+```python
+report.make_style(
+    font_family="Arial",
+    font_size=12,
+    font_weight="bold",
+    text_decoration="underline",
+    font_style="italic",
+    color="#222222",
+    border_color="black",
+    background="white",
+    border_width="1",
+    padding="0.05",
+    text_align="left",
+    vertical_align="top",
+    alignment=None,
+)
+```
+
+`alignment` accepts `1` through `9` in numeric-keypad positions.
+
+#### `set_style(style)`
+
+Merges a style dictionary into the report-level style.
+
+You can pass the result of `make_style()` or a dictionary using report style keys:
+
+```python
+report.set_style(report.make_style(font_family="Arial", font_size=10))
+report.set_style({"font-weight": "bold", "text-align": "left"})
+```
+
+### Page and layout methods
+
+#### `add_page(...)`
+
+```python
+add_page(
+    page_width=None,
+    page_height=None,
+    page_margin_left=None,
+    page_margin_right=None,
+    page_margin_top=None,
+    page_margin_bottom=None,
+    style={},
+)
+```
+
+Adds a page and returns no value. Dimensions and margins are in centimeters.
+
+#### `add_columns(page_index=None, widths=[], style={})`
+
+Adds a column section to a page.
+
+#### `add_column(page_index=None, columns_index=None, width=0)`
+
+Appends one column width.
+
+#### `add_rows(page_index=None, columns_index=None, heights=None, style=None, rows=None)`
+
+Adds a rows section and returns a `Q2Report_rows` object.
+
+#### `add_row(page_index=None, columns_index=None, rows_index=None, height=0)`
+
+Appends one row height.
+
+#### `set_col_width(page_index=None, columns_index=None, column=0, width=0)`
+
+Changes a column width.
+
+#### `set_cell(row, col, data, page_index=None, columns_index=None, rows_index=None, style=None, rowspan=None, colspan=None, format=None, name=None)`
+
+Sets a cell in an existing or auto-created layout section.
+
+Argument notes:
+
+- `row` and `col` are zero-based indexes.
+- `row=-1` selects the last row.
+- `rowspan` and `colspan` merge cells.
+- `format` controls dates, numbers, currency, and images.
+- `name` assigns a name for formulas and aggregators.
+
+For numeric Excel output, use `F` or `N` in `format`. Both formats create numeric XLSX cells. `F`/`F2` show thousand separators, while `N`/`N2` do not.
+
+### Data and JSON methods
+
+#### `set_data(data, name=None)`
+
+Makes a data value or callable available to formulas. A function passed without `name` uses the function name.
+
+#### `load(content)`
+
+Loads report content from:
+
+- a dictionary,
+- a path to a JSON file,
+- a JSON string.
+
+```python
+report.load("test_data/test-report-01.json")
+```
+
+### Rendering
+
+#### `run(output_file="temp/repo.html", output_type=None, data={}, open_output_file=True)`
+
+Renders the report.
+
+Argument notes:
+
+- `output_file` is the destination path.
+- `output_type` may explicitly select `html`, `pdf`, `xlsx`, or `docx`.
+- `data` contains named data sets.
+- `open_output_file=False` prevents automatic opening.
+
+Returns the output file path.
+
+```python
+report.run(
+    "temp/report.pdf",
+    data={"items": [{"name": "Example"}]},
+)
+```
+
+## `Q2Report_rows`
+
+```python
+Q2Report_rows(
+    rows=None,
+    heights=[0],
+    style={},
+    role="free",
+    data_source=[],
+    groupby="",
+    table_groups=[],
+    print_when=None,
+    print_after=None,
+    new_page_before=False,
+    new_page_after=False,
+    table_header=None,
+    table_footer=None,
+)
+```
+
+`Q2Report_rows` is the helper for describing a section of rows. It is the primary tool for building repeated, data-bound tables and for defining table headers, table footers, group headers, group footers, and page headers or footers.
+
+Without `Q2Report_rows`, a normal table cannot easily be described through the public layout API: the helper supplies the `role="table"` section, binds it to a dataset, stores detail cells, and attaches nested header and footer sections.
+
+The common constructor use for tables is:
+
+```python
+table = Q2Report_rows(
+    role="table",
+    data_source="items",
+)
+```
+
+### Parameters
+
+| Parameter | Description |
+|---|---|
+| `rows` | Existing `Q2Report_rows` or report-content dictionary to wrap. |
+| `heights` | Row heights. |
+| `style` | Section style inherited by its cells. |
+| `role` | `free`, `table`, `table_header`, `table_footer`, `group_header`, `group_footer`, `header`, or `footer`. |
+| `data_source` | Dataset name used by a `table` section. |
+| `groupby` | Grouping field or fields. |
+| `table_groups` | Group header/footer definitions. |
+| `print_when`, `print_after` | Conditional-print metadata stored in the section. |
+| `new_page_before`, `new_page_after` | Page-break metadata stored in the section. |
+| `table_header` | Initial table-header section. |
+| `table_footer` | Initial table-footer section. |
+
+### Roles
+
+- `free`: one static or formula-driven block.
+- `table`: repeated detail rows for `data_source`.
+- `table_header` / `table_footer`: sections rendered once at the start/end of a table.
+- `group_header` / `group_footer`: sections rendered at group boundaries.
+- `header` / `footer`: page-level repeated sections.
+
+### `set_cell(...)`
+
+```python
+set_cell(
+    row,
+    col,
+    data,
+    style=None,
+    rowspan=None,
+    colspan=None,
+    format=None,
+    name=None,
+)
+```
+
+Sets a cell in the rows section.
+
+### `set_row_height(row=0, height=0)`
+
+Changes the height of a row.
+
+### `set_table_header(rows)`
+
+Assigns a `Q2Report_rows` section as the table header.
+
+### `set_table_footer(rows)`
+
+Assigns a `Q2Report_rows` section as the table footer.
+
+### `add_table_group(groupby, header, footer)`
+
+Adds a grouped table header and footer. `groupby` is a column name or comma-separated column names. Dataset rows must be sorted by those fields first.
+
+```python
+table.add_table_group("category", group_header, group_footer)
+```
+
+## Formula data access
+
+Current table-row fields are referenced directly:
+
+```text
+{name}
+{num(price) * num(qt)}
+```
+
+Named datasets can be accessed through `rep.d`:
+
+```text
+{rep.d.invoice.number}
+{rep.d.items.r(2).name}
+{rep.d.items.getrow(5).name}
+```
+
+Use `_row_number` for a table's one-based row number and `_row_count` for the row count.
