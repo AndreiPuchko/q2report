@@ -381,7 +381,8 @@ class Q2PrinterDocx(Q2Printer):
         max_row_height = rows_section["max_row_height"][row]
 
         if min_row_height != 0 and max_row_height == 0:
-            trpr += f'\n\t\t\t<w:trHeight  w:val="{int(min_row_height * twip_in_cm)}" w:hRule="atLeast"/>'
+            hi = int(max(min_row_height, rows_section["row_height"][row]) * twip_in_cm)
+            trpr += f'\n\t\t\t<w:trHeight  w:val="{hi}" w:hRule="atLeast"/>'
         elif min_row_height == 0 and max_row_height != 0:
             if height == 0:
                 trpr += '\n\t\t\t<w:trHeight w:val="0" w:hRule="exact"/>'
