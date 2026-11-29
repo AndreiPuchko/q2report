@@ -19,17 +19,13 @@ from q2report.q2printer.q2printer import (
     QPointF,
     qt_enum,
     qt_installed,
+    QColor,
 )
 from q2report.q2printer.calc_height import parse_padding
 import base64
 from io import BytesIO
 
 reSpaces = re.compile(r"\s+")
-
-if qt_installed:
-    from q2report.q2printer.q2printer import qt_gui
-
-    QColor = qt_gui.QColor
 
 
 class Q2PrinterPdf(Q2Printer):
@@ -64,9 +60,7 @@ class Q2PrinterPdf(Q2Printer):
         self.textDoc.setDocumentMargin(1)
 
         self.defaultTextOption = QTextOption()
-        self.defaultTextOption.setWrapMode(
-            qt_enum(QTextOption, "WrapMode", "WrapAtWordBoundaryOrAnywhere")
-        )
+        self.defaultTextOption.setWrapMode(qt_enum(QTextOption, "WrapMode", "WrapAtWordBoundaryOrAnywhere"))
 
         self.page_layout = QPageLayout() if QPageLayout is not None else None
         self.painter = QPainter()

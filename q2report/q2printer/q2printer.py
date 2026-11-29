@@ -58,6 +58,7 @@ if qt_installed:
     QPageLayout = getattr(qt_gui, "QPageLayout", None)
     QPageSize = getattr(qt_gui, "QPageSize", None)
     QPrinter = getattr(qt_print_support, "QPrinter", None)
+    QColor = qt_gui.QColor
 else:
     qt_core = None
     qt_gui = None
@@ -77,6 +78,7 @@ else:
     QPageLayout = None
     QPageSize = None
     QPrinter = None
+    QColor = None
 
 
 def qt_enum(owner, enum_name, member_name):
