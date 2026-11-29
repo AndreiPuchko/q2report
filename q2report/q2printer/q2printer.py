@@ -255,7 +255,7 @@ class Q2Printer:
                 rows_section["row_height"][row] = max_row_height
             ##################
             if min_row_height != 0 and max_row_height == 0:
-                rows_section["row_height"][row] = min_row_height
+                rows_section["row_height"][row] = max(min_row_height, rows_section["row_height"][row])
             elif min_row_height == 0 and max_row_height != 0:
                 rows_section["row_height"][row] = min(max_row_height, rows_section["row_height"][row])
             elif min_row_height and min_row_height == max_row_height:
