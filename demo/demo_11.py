@@ -15,7 +15,7 @@ report_content = {
                                 "0,1": {"data": "{initial_note}", "rowspan": 1, "colspan": 1},
                                 "0,2": {
                                     "data": "123456.78",
-                                    "format": "$F2",
+                                    "format": "F2$",
                                     "style": {"text-align": "right"},
                                 },
                             },
