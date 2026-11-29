@@ -170,7 +170,7 @@ class Q2PrinterXlsx(Q2Printer):
         for col_index, col in enumerate(self._cm_columns_widths):
             cols.append(
                 f'\n\t<col min="{col_index + 1}" max="{col_index + 1}" '
-                f' width="{col * num(5.622)}" bestFit="0" customWidth="1"/>'
+                f' width="{col * num(5.6)}" bestFit="0" customWidth="1"/>'
             )
         cols.append("\n</cols>")
         self.current_sheet["cols"] = "".join(cols)
