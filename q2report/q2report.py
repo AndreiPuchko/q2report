@@ -109,11 +109,11 @@ WHITE_LIST = {
 }
 
 
-def set_engine(engine2="PyQt6"):
+def set_engine(engine2="Qt"):
     """_summary_
 
     Args:
-        engine2 (str, optional): _description_. Defaults to "PyQt6".
+        engine2 (str, optional): _description_. Defaults to "Qt".
     """
     global engine
     engine = engine2

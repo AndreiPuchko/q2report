@@ -1,8 +1,11 @@
 import re
+from io import BytesIO
+
 import pytest
 from unittest.mock import patch, mock_open
 from q2report import __version__
 from q2report.q2report import Q2Report, Q2Report_rows
+from q2report.q2printer import q2printer
 from q2report.q2printer.q2printer_docx import Q2PrinterDocx, points_in_cm as docx_points_in_cm
 from q2report.q2printer.q2printer_xlsx import Q2PrinterXlsx, points_in_cm
 from q2report.q2utils import is_sub_list, float_, num, set_dict_default
@@ -52,6 +55,15 @@ def test_utils():
     set_dict_default(dic, "key1", 333)
     assert dic["key"] == 45
     assert dic["key1"] == 333
+
+
+def test_printer_uses_fallback_height_estimator_without_qt(monkeypatch):
+    monkeypatch.setattr(q2printer, "qt_installed", False)
+    monkeypatch.setattr(q2printer, "estimate_cell_height_cm", lambda cell_data: 1.25)
+
+    printer = q2printer.Q2Printer(BytesIO(), output_type="xlsx")
+
+    assert printer.get_cell_height({}) == 1.25
 
 
 def test_xlsx_image_is_centered_in_spanned_cell():

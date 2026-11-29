@@ -2,37 +2,43 @@ import re
 import os
 import tempfile
 from q2report.q2utils import num, int_, reMultiSpaceDelete
-from q2report.q2printer.q2printer import Q2Printer, pyqt6_installed
+from q2report.q2printer.q2printer import (
+    Q2Printer,
+    QFont,
+    QPageLayout,
+    QPageSize,
+    QPainter,
+    QPen,
+    QPrinter,
+    QImage,
+    QTextDocument,
+    QTextOption,
+    Qt,
+    QSizeF,
+    QRectF,
+    QPointF,
+    qt_enum,
+    qt_installed,
+)
 from q2report.q2printer.calc_height import parse_padding
 import base64
 from io import BytesIO
 
 reSpaces = re.compile(r"\s+")
 
-if pyqt6_installed:
-    from PyQt6.QtGui import (
-        QTextDocument,
-        QPageLayout,
-        QPageSize,
-        QFont,
-        QColor,
-        QImage,
-        QPainter,
-        QPen,
-        QTextOption,
-    )
-    from PyQt6.QtCore import QSizeF, Qt, QRectF, QPointF
-    from PyQt6.QtPrintSupport import QPrinter
+if qt_installed:
+    from q2report.q2printer.q2printer import qt_gui
+
+    QColor = qt_gui.QColor
 
 
 class Q2PrinterPdf(Q2Printer):
     def __init__(self, output_file, output_type=None):
         super().__init__(output_file, output_type)
-        if not pyqt6_installed:
-            raise ImportError("PyQt6 is required for Q2PrinterPdf")
+        if not qt_installed or QPrinter is None:
+            raise ImportError("A supported Qt binding is required for Q2PrinterPdf")
 
-        self.printer = QPrinter()
-        self.printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        self.printer = QPrinter(qt_enum(QPrinter, "PrinterMode", "HighResolution"))
         self.printer_resolution = 300
         self.printer.setResolution(self.printer_resolution)
         self.cm_to_points = self.printer_resolution / 2.54
@@ -49,7 +55,7 @@ class Q2PrinterPdf(Q2Printer):
 
         self.printer.setOutputFileName(str(self.pdf_path))
 
-        self.printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+        self.printer.setOutputFormat(qt_enum(QPrinter, "OutputFormat", "PdfFormat"))
         self.printer.setFullPage(True)
 
         self.textDoc = QTextDocument()
@@ -58,9 +64,11 @@ class Q2PrinterPdf(Q2Printer):
         self.textDoc.setDocumentMargin(1)
 
         self.defaultTextOption = QTextOption()
-        self.defaultTextOption.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        self.defaultTextOption.setWrapMode(
+            qt_enum(QTextOption, "WrapMode", "WrapAtWordBoundaryOrAnywhere")
+        )
 
-        self.page_layout = QPageLayout()
+        self.page_layout = QPageLayout() if QPageLayout is not None else None
         self.painter = QPainter()
         if not self.painter.begin(self.printer):
             raise Exception(f"Unable to create file '%s', it is probably busy!" % output_file)
@@ -69,7 +77,7 @@ class Q2PrinterPdf(Q2Printer):
         self.painter.setPen(QPen(self.painter.brush(), self.pen_width))
 
         self.current_y_cm = 0.0  # Текущая позиция Y в CM
-        self.currentVAlign = Qt.AlignmentFlag.AlignTop  # Вертикальное выравнивание
+        self.currentVAlign = qt_enum(Qt, "AlignmentFlag", "AlignTop")  # Вертикальное выравнивание
 
         if not hasattr(self, "format"):
             self.format = ""
@@ -82,18 +90,21 @@ class Q2PrinterPdf(Q2Printer):
 
         # 1. Настройка QPrinter (CM -> MM)
         page_size_mm = QSizeF(float(self.page_width * 10), float(self.page_height * 10))
-        page_size = QPageSize(page_size_mm, QPageSize.Unit.Millimeter, "CustomPageSize")
+        if QPageLayout is not None and QPageSize is not None:
+            page_size = QPageSize(page_size_mm, qt_enum(QPageSize, "Unit", "Millimeter"), "CustomPageSize")
+            if self.page_width > self.page_height:
+                orientation = qt_enum(QPageLayout, "Orientation", "Landscape")
+            else:
+                orientation = qt_enum(QPageLayout, "Orientation", "Portrait")
 
-        if self.page_width > self.page_height:
-            orientation = QPageLayout.Orientation.Landscape
+            self.page_layout.setPageSize(page_size)
+            self.page_layout.setOrientation(orientation)
+            self.printer.setPageLayout(self.page_layout)
+            self.printer.setPageOrientation(orientation)
         else:
-            orientation = QPageLayout.Orientation.Portrait
-
-        self.page_layout.setPageSize(page_size)
-        self.page_layout.setOrientation(orientation)
-
-        self.printer.setPageLayout(self.page_layout)
-        self.printer.setPageOrientation(orientation)
+            self.printer.setPaperSize(page_size_mm, qt_enum(QPrinter, "Unit", "Millimeter"))
+            orientation = "Landscape" if self.page_width > self.page_height else "Portrait"
+            self.printer.setOrientation(qt_enum(QPrinter, "", orientation))
         self.current_y_cm = self.page_margin_top
         self.painter.begin(self.printer)
         self.painter.scale(self.cm_to_points, self.cm_to_points)
@@ -150,26 +161,26 @@ class Q2PrinterPdf(Q2Printer):
 
         if align := style.get("text-align", "left"):
             if align == "center":
-                self.defaultTextOption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.defaultTextOption.setAlignment(qt_enum(Qt, "AlignmentFlag", "AlignCenter"))
             elif align == "right":
-                self.defaultTextOption.setAlignment(Qt.AlignmentFlag.AlignRight)
+                self.defaultTextOption.setAlignment(qt_enum(Qt, "AlignmentFlag", "AlignRight"))
             elif align == "justify":
-                self.defaultTextOption.setAlignment(Qt.AlignmentFlag.AlignJustify)
+                self.defaultTextOption.setAlignment(qt_enum(Qt, "AlignmentFlag", "AlignJustify"))
             else:
-                self.defaultTextOption.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                self.defaultTextOption.setAlignment(qt_enum(Qt, "AlignmentFlag", "AlignLeft"))
         else:
-            self.defaultTextOption.setAlignment(Qt.AlignmentFlag.AlignLeft)
+            self.defaultTextOption.setAlignment(qt_enum(Qt, "AlignmentFlag", "AlignLeft"))
         self.textDoc.setDefaultTextOption(self.defaultTextOption)
 
         if valign := style.get("vertical-align", "top"):
             if valign == "bottom":
-                self.currentVAlign = Qt.AlignmentFlag.AlignBottom
+                self.currentVAlign = qt_enum(Qt, "AlignmentFlag", "AlignBottom")
             elif valign == "middle":
-                self.currentVAlign = Qt.AlignmentFlag.AlignVCenter
+                self.currentVAlign = qt_enum(Qt, "AlignmentFlag", "AlignVCenter")
             else:
-                self.currentVAlign = Qt.AlignmentFlag.AlignTop
+                self.currentVAlign = qt_enum(Qt, "AlignmentFlag", "AlignTop")
         else:
-            self.currentVAlign = Qt.AlignmentFlag.AlignTop
+            self.currentVAlign = qt_enum(Qt, "AlignmentFlag", "AlignTop")
 
     def draw_cell(self, cell_data, left_cm=0, top_cm=0, width_cm=5, height_cm=5, style=""):
         txt = cell_data.get("data", "")
@@ -196,9 +207,9 @@ class Q2PrinterPdf(Q2Printer):
             docHeight_cm = self.textDoc.size().height() / self.cm_to_points
 
             if docHeight_cm < height_cm:
-                if self.currentVAlign == Qt.AlignmentFlag.AlignVCenter:
+                if self.currentVAlign == qt_enum(Qt, "AlignmentFlag", "AlignVCenter"):
                     top_offset_cm += (cell_height_cm - docHeight_cm) / 2
-                elif self.currentVAlign == Qt.AlignmentFlag.AlignBottom:
+                elif self.currentVAlign == qt_enum(Qt, "AlignmentFlag", "AlignBottom"):
                     top_offset_cm += cell_height_cm - docHeight_cm
 
             self.painter.save()
@@ -227,8 +238,8 @@ class Q2PrinterPdf(Q2Printer):
             img = img.scaled(
                 int(float(image_width) * self.cm_to_points),
                 int(float(image_height) * self.cm_to_points),
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
+                qt_enum(Qt, "AspectRatioMode", "KeepAspectRatio"),
+                qt_enum(Qt, "TransformationMode", "SmoothTransformation"),
             )
             cell_width = rect.width()
             cell_height = rect.height()

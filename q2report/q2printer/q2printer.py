@@ -14,6 +14,8 @@
 
 
 import os
+import importlib
+import importlib.util
 from q2report.q2utils import num
 import sys
 import subprocess
@@ -22,14 +24,63 @@ from q2report.q2printer.calc_height import parse_padding
 from io import BytesIO
 
 
-try:
-    from PyQt6.QtGui import QTextDocument
-    from PyQt6.QtGui import QFont
-    from PyQt6.QtWidgets import QApplication
+qt_bindings = ("PyQt6", "PySide6", "PyQt5", "PySide2", "PyQt4", "PySide")
+qt_binding = next((name for name in qt_bindings if importlib.util.find_spec(name)), None)
+qt_installed = qt_binding is not None
 
-    pyqt6_installed = True
-except Exception:
-    pyqt6_installed = False
+if qt_installed:
+    qt_core = importlib.import_module(f"{qt_binding}.QtCore")
+    qt_gui = importlib.import_module(f"{qt_binding}.QtGui")
+    try:
+        qt_widgets = importlib.import_module(f"{qt_binding}.QtWidgets")
+    except ModuleNotFoundError as error:
+        if error.name != f"{qt_binding}.QtWidgets":
+            raise
+        qt_widgets = qt_gui
+    try:
+        qt_print_support = importlib.import_module(f"{qt_binding}.QtPrintSupport")
+    except ModuleNotFoundError as error:
+        if error.name != f"{qt_binding}.QtPrintSupport":
+            raise
+        qt_print_support = qt_gui
+
+    QTextDocument = qt_gui.QTextDocument
+    QFont = qt_gui.QFont
+    QImage = qt_gui.QImage
+    QPainter = qt_gui.QPainter
+    QPen = qt_gui.QPen
+    QTextOption = qt_gui.QTextOption
+    QApplication = qt_widgets.QApplication
+    Qt = qt_core.Qt
+    QSizeF = qt_core.QSizeF
+    QRectF = qt_core.QRectF
+    QPointF = qt_core.QPointF
+    QPageLayout = getattr(qt_gui, "QPageLayout", None)
+    QPageSize = getattr(qt_gui, "QPageSize", None)
+    QPrinter = getattr(qt_print_support, "QPrinter", None)
+else:
+    qt_core = None
+    qt_gui = None
+    qt_widgets = None
+    qt_print_support = None
+    QTextDocument = None
+    QFont = None
+    QImage = None
+    QPainter = None
+    QPen = None
+    QTextOption = None
+    QApplication = None
+    Qt = None
+    QSizeF = None
+    QRectF = None
+    QPointF = None
+    QPageLayout = None
+    QPageSize = None
+    QPrinter = None
+
+
+def qt_enum(owner, enum_name, member_name):
+    return getattr(getattr(owner, enum_name, owner), member_name)
 
 
 cm = num(96 / num(2.54))
@@ -63,12 +114,12 @@ class Q2Printer:
         self._columns_count = None
         self._cm_columns_widths = []
         self.q2report = None
-        self._pyqt6_app = None
-        if pyqt6_installed:
+        self._qt_app = None
+        if qt_installed:
             if QApplication.instance() is None:
-                self._pyqt6_app = QApplication([])
+                self._qt_app = QApplication([])
             else:
-                self._pyqt6_app = QApplication.instance()
+                self._qt_app = QApplication.instance()
 
     def checkOutputFileName(self, fileName=""):
         if isinstance(fileName, BytesIO):
@@ -96,7 +147,7 @@ class Q2Printer:
         pass
 
     def get_cell_height(self, cell_data):
-        if pyqt6_installed:
+        if qt_installed:
             padding = cell_data["style"]["padding"].replace("cm", "").split(" ")
             while len(padding) < 4:
                 padding += padding
@@ -107,8 +158,11 @@ class Q2Printer:
             if isinstance(font_size, str):
                 font_size = num(font_size.replace("pt", ""))
             font = QFont(style.get("font-family", "Arial"), int(font_size))
-            font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
-            font.setStyleStrategy(QFont.StyleStrategy.NoAntialias | QFont.StyleStrategy.ForceOutline)
+            font.setHintingPreference(qt_enum(QFont, "HintingPreference", "PreferNoHinting"))
+            font.setStyleStrategy(
+                qt_enum(QFont, "StyleStrategy", "NoAntialias")
+                | qt_enum(QFont, "StyleStrategy", "ForceOutline")
+            )
             text_doc.setDefaultFont(font)
             text_doc.setDocumentMargin(0)
 
