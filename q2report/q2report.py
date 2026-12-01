@@ -1086,6 +1086,7 @@ class Q2Report:
         """
         if data:
             self.data_sets.update(data)
+            self.data.update({k:v for k,v in data.items() if not isinstance(v, list)})
         self._before_run_check()
         self.printer: Q2Printer = get_printer(output_file, output_type)
         self.printer.q2report = self
