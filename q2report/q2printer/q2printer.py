@@ -22,7 +22,7 @@ import subprocess
 from .calc_height import estimate_cell_height_cm
 from q2report.q2printer.calc_height import parse_padding
 from io import BytesIO
-
+from pathlib import Path
 
 qt_bindings = ("PyQt6", "PySide6", "PyQt5", "PySide2", "PyQt4", "PySide")
 qt_binding = next((name for name in qt_bindings if importlib.util.find_spec(name)), None)
@@ -81,6 +81,24 @@ else:
     QColor = None
 
 
+_VISITED_FOLDERS = set()
+
+
+def _cleanup_folder_once(folder: Path, ext: str) -> None:
+    ext_lower = ext.lower()
+    key = (folder.resolve(), ext_lower)
+    if not ext_lower or key in _VISITED_FOLDERS:
+        return
+
+    _VISITED_FOLDERS.add(key)
+    for item in folder.iterdir():
+        if item.is_file() and item.suffix.lower() == ext_lower:
+            try:
+                item.unlink()
+            except OSError:
+                pass
+
+
 def qt_enum(owner, enum_name, member_name):
     return getattr(getattr(owner, enum_name, owner), member_name)
 
@@ -126,21 +144,26 @@ class Q2Printer:
     def checkOutputFileName(self, fileName=""):
         if isinstance(fileName, BytesIO):
             return fileName
-        if not os.path.isdir(target_folder:=os.path.dirname(fileName)):
-            if target_folder:
-                os.makedirs(target_folder, exist_ok=True)
+
+        path = Path(fileName)
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        if not (is_win := sys.platform == "win32"):
+            _cleanup_folder_once(path.parent, path.suffix)
+
+        candidate = path
         co = 0
-        name, ext = os.path.splitext(fileName)
-        while True:
-            if os.path.isfile(fileName):
+        while candidate.is_file():
+            if is_win:
                 try:
-                    os.remove(fileName)
-                except Exception as e:
-                    co += 1
-                    fileName = f"{name}{co:03d}{ext}"
-                    continue
-            break
-        return fileName
+                    candidate.unlink()
+                    break
+                except OSError:
+                    pass
+            co += 1
+            candidate = path.with_name(f"{path.stem}{co:03d}{path.suffix}")
+
+        return str(candidate)
 
     def open_output_file(self):
         # if not os.path.isdir(os.path.dirname(self.output_file)):
