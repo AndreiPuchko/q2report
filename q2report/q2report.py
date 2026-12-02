@@ -1385,11 +1385,11 @@ class D:
                 return self.data_set[self.row_number][atr]
             return ""
 
-        def getrow(self, row_number):
+        def getrow(self, row_number=0):
             if row_number >= 0 and row_number < len(self.data_set):
                 self.row_number = row_number
             else:
-                self.row_number = 0
+                self.row_number = len(self.data_set) - 1
             return self
 
         row = getrow

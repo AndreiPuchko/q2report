@@ -93,6 +93,19 @@ class TotalControlTransformer(ast.NodeTransformer):
         self.placeholders[ph_name] = {"type": type_str, "value": original_value}
         return ph_name
 
+    def _const_value(self, node):
+        """Возвращает значение, если узел — литерал или -литерал, иначе None."""
+        if isinstance(node, ast.Constant):
+            return node.value
+        # -1 → UnaryOp(USub, Constant(1))
+        if (isinstance(node, ast.UnaryOp)
+                and isinstance(node.op, ast.USub)
+                and isinstance(node.operand, ast.Constant)
+                and isinstance(node.operand.value, (int, float))
+                and not isinstance(node.operand.value, bool)):
+            return -node.operand.value
+        return None
+
     def _parse_rep_chain(self, node):
         """
         Рекурсивный хелпер.
@@ -130,10 +143,10 @@ class TotalControlTransformer(ast.NodeTransformer):
                 # Собираем аргументы метода (только константы для безопасности)
                 args_repr = []
                 for arg in node.args:
-                    if isinstance(arg, ast.Constant):
-                        args_repr.append(repr(arg.value))
-                    else:
+                    val = self._const_value(arg)
+                    if val is None:
                         raise WHITE_LIST_BROKEN("Only constant arguments are allowed in data methods")
+                    args_repr.append(repr(val))
 
                 args_str = ", ".join(args_repr)
                 return f"{base}.{method_name}({args_str})"
@@ -182,3 +195,10 @@ class TotalControlTransformer(ast.NodeTransformer):
 
         ph_name = self._next_ph("variable", node.id)
         return ast.Name(id=ph_name, ctx=ast.Load())
+
+    def visit_UnaryOp(self, node):
+        val = self._const_value(node)
+        if val is not None:
+            ph_name = self._next_ph("constant", val)
+            return ast.Name(id=ph_name, ctx=ast.Load())
+        return self.generic_visit(node)
