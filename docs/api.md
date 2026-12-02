@@ -44,7 +44,15 @@ report.make_style(
 )
 ```
 
-`alignment` accepts `1` through `9` in numeric-keypad positions.
+`alignment` follows the layout of a numeric keypad. The key's column sets horizontal alignment (left, center, or right); its row sets vertical alignment (top, middle, or bottom):
+
+| Keypad row | Left | Center | Right |
+|---|---:|---:|---:|
+| Top | `7` — top-left | `8` — top-center | `9` — top-right |
+| Middle | `4` — middle-left | `5` — middle-center | `6` — middle-right |
+| Bottom | `1` — bottom-left | `2` — bottom-center | `3` — bottom-right |
+
+For example, `report.make_style(alignment=7)` sets `text-align: left` and `vertical-align: top`; `alignment=5` centers text both ways. `alignment=0` is also supported and sets justified horizontal alignment with middle vertical alignment.
 
 #### `set_style(style)`
 
@@ -77,7 +85,23 @@ Adds a page and returns no value. Dimensions and margins are in centimeters.
 
 #### `add_columns(page_index=None, widths=[], style={})`
 
-Adds a column section to a page.
+Adds a new column section to the report (on the selected page, or the current page when `page_index` is omitted) and starts a new set of column widths. Add rows and cells to this section after creating it.
+
+In XLSX output, each column section is rendered on a separate worksheet. Calling `add_columns()` again therefore starts another worksheet in the workbook.
+
+```python
+from q2report import Q2Report
+
+report = Q2Report()
+
+report.add_columns(widths=[3, 5])
+report.set_cell(0, 0, "First worksheet")
+
+report.add_columns(widths=[4, 4])
+report.set_cell(0, 0, "Second worksheet")
+
+rep = report.run("temp/report.xlsx")
+```
 
 #### `add_column(page_index=None, columns_index=None, width=0)`
 
@@ -137,8 +161,15 @@ Argument notes:
 
 - `output_file` is the destination path.
 - `output_type` may explicitly select `html`, `pdf`, `xlsx`, or `docx`.
-- `data` contains named data sets.
+- `data` is a dictionary containing scalar values and named data sets:
+
+  - Non-list values are available directly in cell formulas by key: `{firstname}` reads `data["firstname"]`.
+  - For a list used as the `data_source` of a rows section with `role="table"`, refer to fields of the current record by column name only, for example `{column_name}`.
+  - From other sections, access list records through `rep.d`: `{rep.d.list_name.column_name}` reads a field from the first record, while `{rep.d.list_name.r(row_number).column_name}` reads it from the specified record. `row_number` is zero-based, so `r(0)` selects the first record. For a non-empty list, an out-of-range index (negative or greater than or equal to the list length) selects the last record.
+
 - `open_output_file=False` prevents automatic opening.
+
+PDF output requires an installed PySide or PyQt binding. Q2Report detects supported bindings automatically; if none is installed, rendering a PDF raises an `ImportError`. For example, install PySide6 with `pip install q2report pyside6`. This dependency is not needed for HTML, XLSX, or DOCX.
 
 Returns the output file path.
 
@@ -259,5 +290,9 @@ Named datasets can be accessed through `rep.d`:
 {rep.d.items.r(2).name}
 {rep.d.items.getrow(5).name}
 ```
+
+`{rep.d.items.name}` is shorthand for the `name` field in the first record; use `.r(index)` to access another record. The index is zero-based.
+
+For a non-empty list, `.r(index)` falls back to the last record if `index` is negative or is greater than or equal to the list length. For example, `.r(-1)` and `.r(999)` both select the last record.
 
 Use `_row_number` for a table's one-based row number and `_row_count` for the row count.

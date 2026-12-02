@@ -58,7 +58,19 @@ For several widths at once:
 report.add_columns(widths=[2, 3, "50%", 0])
 ```
 
-A separate call to `add_columns()` creates another column section on the active page.
+`add_columns()` starts a new column section in the report. Each call defines a new, independent set of column widths; add rows and cells to that section after creating it. In XLSX output, each column section becomes a separate worksheet, so another call to `add_columns()` starts another worksheet.
+
+```python
+report.add_page()
+
+report.add_columns(widths=[3, 5])
+report.add_rows(heights=[0])
+report.set_cell(0, 0, "First worksheet")
+
+report.add_columns(widths=[4, 4])
+report.add_rows(heights=[0])
+report.set_cell(0, 0, "Second worksheet")
+```
 
 ## Add rows and cells
 
@@ -269,7 +281,23 @@ There is no separate style lookup for a missing cell property: the engine builds
 | `text-align` | `left`, `center`, `right`, `justify` |
 | `vertical-align` | `top`, `middle`, `bottom` |
 
-`alignment` is a convenience option mapped to the numeric keypad: `7` is top-left, `5` is middle-center, and `3` is bottom-right.
+`alignment` uses the numeric keypad as a 3-by-3 map. The column of the key selects left, center, or right; the row selects top, middle, or bottom:
+
+| Keypad row | Left | Center | Right |
+|---|---:|---:|---:|
+| Top | `7` — top-left | `8` — top-center | `9` — top-right |
+| Middle | `4` — middle-left | `5` — middle-center | `6` — middle-right |
+| Bottom | `1` — bottom-left | `2` — bottom-center | `3` — bottom-right |
+
+For example:
+
+```python
+report.make_style(alignment=7)  # left + top
+report.make_style(alignment=5)  # center + middle
+report.make_style(alignment=3)  # right + bottom
+```
+
+`alignment=0` is also supported as a special case: justified horizontally and centered vertically.
 
 ## Bind data
 
@@ -292,6 +320,47 @@ For a free-row form, access a named dataset with `rep.d`:
 ```python
 report.set_cell(0, 0, "{rep.d.customers.name}")
 ```
+
+This reads `name` from the first record in the `customers` list. To access a specific record, use `.r(row_number)`; the row number is zero-based:
+
+```python
+report.set_cell(0, 0, "{rep.d.customers.r(0).name}")  # first record
+report.set_cell(1, 0, "{rep.d.customers.r(2).name}")  # third record
+```
+
+For a non-empty list, an out-of-range index selects the last record. This includes negative indexes and indexes greater than or equal to the list length; for example, `.r(-1)` and `.r(999)` both return fields from the final customer record.
+
+Use `rep.d` to read list records from sections that are not iterating over that list. When a list is bound to a rows section with `role="table"` using `data_source`, the section iterates over its records; inside its cells, refer to columns on the current record by name only:
+
+```python
+table = Q2Report_rows(role="table", data_source="customers")
+table.set_cell(0, 0, "{name}")
+table.set_cell(0, 1, "{city}")
+```
+
+In this table, `{name}` and `{city}` refer to the current customer row. Do not use `rep.d.customers.name` for those table cells unless you specifically intend to read from the first record instead of the current one.
+
+In other sections, `{rep.d.list_name.column_name}` reads a field from the first record, while `{rep.d.list_name.r(row_number).column_name}` selects a record by index. These named lists are passed in the `data` dictionary to `report.run()` and can also be used as table data sources.
+
+Non-list values in `data` are available directly by their key, without `rep.d`. This is useful for single-record documents and free-row layouts:
+
+```python
+from q2report import Q2Report
+
+report = Q2Report()
+report.add_page(page_width=21, page_height=29.7)
+report.add_columns(widths=["40%", "60%"])
+
+report.set_cell(0, 0, "First Name", style={"font-weight": "bold"})
+report.set_cell(0, 1, "{firstname}")
+report.set_cell(1, 0, "Last Name", style={"text-align": "right"})
+report.set_cell(1, 1, "{lastname}")
+
+data = {"firstname": "Ada", "lastname": "Lovelace"}
+report.run("temp/report.docx", data=data)
+```
+
+In this example, `{firstname}` resolves to `data["firstname"]` and `{lastname}` to `data["lastname"]`. In contrast, list values are accessed through `rep.d` or bound to a table's `data_source`.
 
 For a table, bind the entire rows section to a data source:
 
@@ -632,6 +701,16 @@ The JSON format is documented separately in [Report JSON format](json-format.md)
 It includes the complete structure for pages, columns, rows, cells, tables, groups, headers, footers, and style inheritance.
 
 ## Export a report
+
+PDF export depends on a Qt binding. Install PySide or PyQt before generating PDFs; otherwise, Q2Report raises an `ImportError`. The library automatically detects an installed supported binding.
+
+For example, PySide6 can be installed together with Q2Report:
+
+```bash
+pip install q2report pyside6
+```
+
+The binding is needed only for PDF output. HTML, XLSX, and DOCX exports do not require it.
 
 ```python
 report.run(

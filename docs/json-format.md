@@ -34,6 +34,12 @@ with open("test_data/test-data-01.json", encoding="utf-8") as file:
 report.run("temp/report.pdf", data=data)
 ```
 
+Rendering to PDF requires PySide or PyQt to be installed. Q2Report detects the installed binding automatically and raises `ImportError` if no supported binding is available. For example:
+
+```bash
+pip install q2report pyside6
+```
+
 `load()` accepts:
 
 - a dictionary;
@@ -107,6 +113,8 @@ A page contains a `columns` array. Each entry represents a column section and ca
   "rows": []
 }
 ```
+
+Each entry in the `columns` array is an independent column section. In XLSX output, each section is rendered as a separate worksheet.
 
 Widths can be:
 

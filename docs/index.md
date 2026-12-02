@@ -45,6 +45,16 @@ Python 3.8.1 or newer is required.
 pip install q2report
 ```
 
+PDF generation also requires an installed PySide or PyQt binding. If no supported binding is available, attempting to render a PDF raises an `ImportError`. Q2Report automatically detects an installed binding.
+
+For example, install the package with PySide6:
+
+```bash
+pip install q2report pyside6
+```
+
+PySide/PyQt is required only for PDF output; HTML, XLSX, and DOCX do not need it.
+
 After installation, import the report classes:
 
 ```python
