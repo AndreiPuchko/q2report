@@ -135,7 +135,7 @@ class Q2Report_rows:
     def __init__(
         self,
         rows=None,
-        heights=[0],
+        heights=[],
         style={},
         role="free",
         data_source="",
@@ -154,12 +154,12 @@ class Q2Report_rows:
             self.rows = self._get_rows(rows)
         else:
             self.rows = deepcopy(Q2Report().default_rows)
-            self.rows["heights"] = heights
+            self.rows["heights"] = heights[:]
             self.rows["style"] = Q2Report._check_style(style)
             self.rows["role"] = role
             self.rows["data_source"] = data_source
             self.rows["groupby"] = groupby
-            self.rows["table_groups"] = table_groups
+            self.rows["table_groups"] = table_groups[:]
             self.rows["print_when"] = print_when
             self.rows["print_after"] = print_after
             self.rows["new_page_before"] = new_page_before
