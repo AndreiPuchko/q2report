@@ -36,7 +36,7 @@
           "rows": [
             {
               "style": {
-                "background-color": "#16F1E1",
+                "background": "#16F1E1",
                 "text-align": "right"
               },
               "role": "table",
