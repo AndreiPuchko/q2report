@@ -34,7 +34,7 @@ class Q2PrinterHtml(Q2Printer):
     def save(self):
         self.close_html_table()
         html = (
-            '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">'
+            "<!DOCTYPE html>"
             "\n<html>"
             "\n\t<head>"
             '\n\t\t<meta http-equiv="content-type" content="text/html; charset=UTF-8"/>'
