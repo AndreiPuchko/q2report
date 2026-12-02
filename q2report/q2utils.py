@@ -16,10 +16,13 @@ import ast
 from decimal import Decimal
 import datetime
 import re
+from pathlib import Path
+
+_VISITED_FOLDERS = set()
+
 
 class WHITE_LIST_BROKEN(Exception):
     pass
-
 
 
 def is_sub_list(sublst, lst):
@@ -98,11 +101,13 @@ class TotalControlTransformer(ast.NodeTransformer):
         if isinstance(node, ast.Constant):
             return node.value
         # -1 → UnaryOp(USub, Constant(1))
-        if (isinstance(node, ast.UnaryOp)
-                and isinstance(node.op, ast.USub)
-                and isinstance(node.operand, ast.Constant)
-                and isinstance(node.operand.value, (int, float))
-                and not isinstance(node.operand.value, bool)):
+        if (
+            isinstance(node, ast.UnaryOp)
+            and isinstance(node.op, ast.USub)
+            and isinstance(node.operand, ast.Constant)
+            and isinstance(node.operand.value, (int, float))
+            and not isinstance(node.operand.value, bool)
+        ):
             return -node.operand.value
         return None
 
@@ -202,3 +207,30 @@ class TotalControlTransformer(ast.NodeTransformer):
             ph_name = self._next_ph("constant", val)
             return ast.Name(id=ph_name, ctx=ast.Load())
         return self.generic_visit(node)
+
+
+def _is_office_locked(file_path: Path) -> bool:
+    name = file_path.name
+    locks = [
+        file_path.with_name(f".~lock.{name}#"),  # LibreOffice
+        file_path.with_name(f"~${name}"),  # MS Office (короткие имена)
+    ]
+    if len(name) > 2:
+        locks.append(file_path.with_name(f"~${name[2:]}"))  # MS Office (длинные имена)
+
+    return any(lock.exists() for lock in locks)
+
+
+def _cleanup_folder_once(folder: Path, ext: str) -> None:
+    ext_lower = ext.lower()
+    key = (folder.resolve(), ext_lower)
+    if not ext_lower or key in _VISITED_FOLDERS:
+        return
+
+    _VISITED_FOLDERS.add(key)
+    for item in folder.iterdir():
+        if item.is_file() and item.suffix.lower() == ext_lower:
+            try:
+                item.unlink()
+            except OSError:
+                pass

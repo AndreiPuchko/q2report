@@ -16,7 +16,7 @@
 import os
 import importlib
 import importlib.util
-from q2report.q2utils import num
+from q2report.q2utils import num, _VISITED_FOLDERS, _cleanup_folder_once, _is_office_locked
 import sys
 import subprocess
 from .calc_height import estimate_cell_height_cm
@@ -81,24 +81,6 @@ else:
     QColor = None
 
 
-_VISITED_FOLDERS = set()
-
-
-def _cleanup_folder_once(folder: Path, ext: str) -> None:
-    ext_lower = ext.lower()
-    key = (folder.resolve(), ext_lower)
-    if not ext_lower or key in _VISITED_FOLDERS:
-        return
-
-    _VISITED_FOLDERS.add(key)
-    for item in folder.iterdir():
-        if item.is_file() and item.suffix.lower() == ext_lower:
-            try:
-                item.unlink()
-            except OSError:
-                pass
-
-
 def qt_enum(owner, enum_name, member_name):
     return getattr(getattr(owner, enum_name, owner), member_name)
 
@@ -160,6 +142,8 @@ class Q2Printer:
                     break
                 except OSError:
                     pass
+            elif not _is_office_locked(candidate):
+                break
             co += 1
             candidate = path.with_name(f"{path.stem}{co:03d}{path.suffix}")
 
