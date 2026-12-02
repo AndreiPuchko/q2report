@@ -229,7 +229,7 @@ def _cleanup_folder_once(folder: Path, ext: str) -> None:
 
     _VISITED_FOLDERS.add(key)
     for item in folder.iterdir():
-        if item.is_file() and item.suffix.lower() == ext_lower:
+        if item.is_file() and item.suffix.lower() == ext_lower and not _is_office_locked(item):
             try:
                 item.unlink()
             except OSError:
