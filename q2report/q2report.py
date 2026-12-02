@@ -154,6 +154,7 @@ class Q2Report_rows:
             self.rows = self._get_rows(rows)
         else:
             self.rows = deepcopy(Q2Report().default_rows)
+            self.rows["heights"] = heights
             self.rows["style"] = Q2Report._check_style(style)
             self.rows["role"] = role
             self.rows["data_source"] = data_source
@@ -373,8 +374,19 @@ class Q2Report:
         Returns:
             dict: Filtered style dictionary.
         """
+        # if isinstance(style, dict):
+        #     return {x: style[x] for x in style if x in Q2Report().default_style}
+        # else:
+        #     return {}
         if isinstance(style, dict):
-            return {x: style[x] for x in style if x in Q2Report().default_style}
+            return {x: style[x] for x in style}
+        elif isinstance(style, str):
+            try:
+                if style.endswith("}") and style.startswith("{"):
+                    style = style[1:-1]
+                return {x.split(":")[0]: x.split(":")[1].strip() for x in style.split(";") if ":" in x}
+            except:
+                raise Exception(f"Style string is broken: [{style}]")
         else:
             return {}
 
