@@ -138,7 +138,7 @@ class Q2Report_rows:
         heights=[0],
         style={},
         role="free",
-        data_source=[],
+        data_source="",
         groupby="",
         table_groups=[],
         print_when=None,
