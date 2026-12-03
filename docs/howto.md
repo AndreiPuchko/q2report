@@ -722,6 +722,31 @@ report.run(
 
 The format is selected from the file extension. Supported extensions are `.html`, `.pdf`, `.xlsx`, and `.docx`.
 
+### Output filenames and automatic opening
+
+If the output file already exists, Q2Report tries to reuse it. When it cannot safely remove or replace a file because it is locked, it may choose a numbered filename such as `report001.docx`, then `report002.docx`. The exact behavior differs by platform:
+
+- On **Windows**, an existing file is removed if possible. If it is locked by a viewer, Q2Report tries numbered names. HTML files opened in a browser are usually not locked, so they are normally overwritten instead of versioned.
+- On **macOS/Linux**, on the first generation for a given output folder and extension in a process, Q2Report removes existing unlocked files with that extension from the folder. It preserves files with detected Microsoft Office or LibreOffice lock files; if a locked DOCX or XLSX matches the requested name, Q2Report chooses a numbered filename. HTML opened in a browser is usually not locked, so it is normally replaced rather than versioned.
+
+Because lock detection depends on the application and file type, do not rely on filename versioning as a cross-platform document history mechanism. `report.run()` returns the actual output path, including any suffix added by Q2Report.
+
+For server-side generation or applications that create many reports, a temporary directory can keep generated files out of the user's working folders. The trade-off is that temporary paths and filenames may be less convenient to locate:
+
+```python
+import tempfile
+from pathlib import Path
+
+output_file = Path(tempfile.gettempdir()) / "my_app" / "report.xlsx"
+actual_output_file = report.run(
+    str(output_file),
+    data=data,
+    open_output_file=False,
+)
+```
+
+`open_output_file` defaults to `True`: Q2Report opens HTML in a new browser tab and asks the operating system to open other formats with the default application. Set it to `False` for background/server work, or when you want to open the result yourself using the path returned by `run()`.
+
 For example:
 
 ```python

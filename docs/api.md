@@ -167,11 +167,11 @@ Argument notes:
   - For a list used as the `data_source` of a rows section with `role="table"`, refer to fields of the current record by column name only, for example `{column_name}`.
   - From other sections, access list records through `rep.d`: `{rep.d.list_name.column_name}` reads a field from the first record, while `{rep.d.list_name.r(row_number).column_name}` reads it from the specified record. `row_number` is zero-based, so `r(0)` selects the first record. For a non-empty list, an out-of-range index (negative or greater than or equal to the list length) selects the last record.
 
-- `open_output_file=False` prevents automatic opening.
+- `open_output_file=True` (the default) opens the generated file with the system's default application. HTML is opened in a new browser tab. Set it to `False` to skip automatic opening.
 
 PDF output requires an installed PySide or PyQt binding. Q2Report detects supported bindings automatically; if none is installed, rendering a PDF raises an `ImportError`. For example, install PySide6 with `pip install q2report pyside6`. This dependency is not needed for HTML, XLSX, or DOCX.
 
-Returns the output file path.
+Returns the actual output file path. If the requested name had to be changed because the existing file is locked, the returned path contains the generated suffix.
 
 ```python
 report.run(
@@ -179,6 +179,31 @@ report.run(
     data={"items": [{"name": "Example"}]},
 )
 ```
+
+### Output filenames and opening generated files
+
+Q2Report creates the output directory if it does not exist. If the requested file already exists, filename handling depends on the operating system and whether another application has locked the file:
+
+- **Windows:** Q2Report tries to remove an existing file first. If it is locked (for example, open in a viewer), Q2Report preserves it and tries a numbered name such as `report001.docx`, then `report002.docx`, and so on. This usually makes repeat generation reliable for locked files. HTML files are commonly not locked by browsers, so they are normally replaced rather than given a numbered name.
+- **macOS/Linux:** On the first generation for a given output folder and file extension in a process, Q2Report removes existing unlocked files with that extension from the folder. Files with detected Office/LibreOffice lock files are retained; when a retained DOCX or XLSX matches the requested name, Q2Report chooses a numbered name. HTML opened in a browser is usually not locked, so it is normally replaced rather than versioned.
+
+Lock detection depends on the viewer creating a recognizable lock file, so filename handling is not guaranteed to detect every application or file type identically across platforms.
+
+For applications that generate many documents, consider writing outputs to an application-specific directory under the system temporary directory. This avoids cluttering the user's working folders, but temporary paths and generated filenames may be less convenient for users to find. The path returned by `run()` is the path to use if you need to open, move, or link to the generated document.
+
+```python
+import tempfile
+from pathlib import Path
+
+output_file = Path(tempfile.gettempdir()) / "my_app" / "report.docx"
+actual_output_file = report.run(
+    str(output_file),
+    data=data,
+    open_output_file=False,
+)
+```
+
+By default, `run()` opens the output after generation using the system's default application. It uses a browser tab for HTML, and the platform's file-opening mechanism for other formats. Set `open_output_file=False` for background/server generation or when the application needs to control when and how the file is opened.
 
 ## `Q2Report_rows`
 

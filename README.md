@@ -105,6 +105,8 @@ The output format is inferred from the file extension:
 
 You can pass `output_type` explicitly if needed.
 
+By default, `report.run()` opens the generated file using the system's default application (HTML opens in a browser tab). Use `open_output_file=False` to disable this, for example in server-side generation. If an existing output file is locked by a viewer, Q2Report may choose a numbered filename; the exact behavior depends on the operating system. `run()` returns the actual output path. For applications generating many files, consider an application-specific directory under the system temporary directory, keeping in mind that temporary paths can be less convenient for users.
+
 ## Documentation
 
 - [Documentation index](docs/index.md)
