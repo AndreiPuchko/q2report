@@ -112,6 +112,27 @@ You can pass `output_type` explicitly if needed.
 
 By default, `report.run()` opens the generated file using the system's default application (HTML opens in a browser tab). Use `open_output_file=False` to disable this, for example in server-side generation. If an existing output file is locked by a viewer, Q2Report may choose a numbered filename; the exact behavior depends on the operating system. `run()` returns the actual output path. For applications generating many files, consider an application-specific directory under the system temporary directory, keeping in mind that temporary paths can be less convenient for users.
 
+## Creating a report
+
+A report can be created programmatically by calling `Q2Report`, `Q2Report_rows`, and their layout and style methods. The same complete layout can be stored as JSON or as a Python dictionary and loaded with `report.load(...)`.
+
+```python
+from q2report import Q2Report
+
+report = Q2Report()
+report.load("test_data/test-report-01.json")
+
+with open("test_data/test-data-01.json", encoding="utf-8") as file:
+    import json
+    data = json.load(file)
+
+report.run("temp/report.pdf", data=data)
+```
+
+`load()` accepts a JSON file path, a JSON string, or a Python dictionary. A JSON report defines the report style and nested pages, column sections, rows, and cells. It can also describe table headers and footers, group headers and footers, data sources, aggregates, styles, row heights, and column widths.
+
+See [Report JSON format](docs/json-format.md) for the complete structure and examples.
+
 ## Report editors
 
 Report layouts can be created by writing Python or JSON, or by using a visual editor.
