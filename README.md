@@ -107,6 +107,16 @@ You can pass `output_type` explicitly if needed.
 
 By default, `report.run()` opens the generated file using the system's default application (HTML opens in a browser tab). Use `open_output_file=False` to disable this, for example in server-side generation. If an existing output file is locked by a viewer, Q2Report may choose a numbered filename; the exact behavior depends on the operating system. `run()` returns the actual output path. For applications generating many files, consider an application-specific directory under the system temporary directory, keeping in mind that temporary paths can be less convenient for users.
 
+## Report editors
+
+Report layouts can be created by writing Python or JSON, or by using a visual editor.
+
+**Desktop/offline editor:** Q2Report includes a visual report editor in [q2rad](https://github.com/andreipuchko/q2rad), an offline desktop platform for developing Python desktop applications. Q2Rad can build and edit report layouts and uses the same report structure described in this documentation.
+
+**Browser editor:** A browser-based SaaS report editor is coming soon at [q2report.com](https://q2report.com).
+
+![Desktop and browser report editors](docs/editors.png)
+
 ## Documentation
 
 - [Documentation index](docs/index.md)

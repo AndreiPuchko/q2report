@@ -61,6 +61,15 @@ After installation, import the report classes:
 from q2report import Q2Report, Q2Report_rows
 ```
 
+## Report editors
+
+Report layouts can be created in Python, loaded from JSON, or designed with a visual editor.
+
+- **Desktop/offline:** Q2Report has a visual report editor as part of [q2rad](https://github.com/andreipuchko/q2rad), a platform for developing desktop applications in Python. It works offline and produces report layouts compatible with Q2Report.
+- **Browser/SaaS:** a browser-based editor is planned and will be available soon at [q2report.com](https://q2report.com).
+
+![Desktop and browser report editors](editors.png)
+
 ## Contents
 
 - [How-to guide](howto.md): page setup, styles, data binding, tables, groups, formulas, images, JSON reports, and exports

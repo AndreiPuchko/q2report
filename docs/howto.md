@@ -700,6 +700,15 @@ The JSON format is documented separately in [Report JSON format](json-format.md)
 
 It includes the complete structure for pages, columns, rows, cells, tables, groups, headers, footers, and style inheritance.
 
+## Visual report editors
+
+You can create reports manually in Python or JSON, or use a visual editor.
+
+- **Desktop/offline:** Q2Report visual editor is available in [q2rad](https://github.com/andreipuchko/q2rad), a platform for developing desktop applications in Python. It is available offline and exports layouts compatible with Q2Report.
+- **Browser/SaaS:** a browser-based editor is planned and will be available soon at [q2report.com](https://q2report.com).
+
+![Desktop and browser report editors](editors.png)
+
 ## Export a report
 
 PDF export depends on a Qt binding. Install PySide or PyQt before generating PDFs; otherwise, Q2Report raises an `ImportError`. The library automatically detects an installed supported binding.
