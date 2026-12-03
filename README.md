@@ -1,5 +1,10 @@
 # Q2Report
 
+[![PyPI version](https://img.shields.io/pypi/v/q2report.svg)](https://pypi.org/project/q2report/)
+[![Python versions](https://img.shields.io/pypi/pyversions/q2report.svg)](https://pypi.org/project/q2report/)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-pytest-blue.svg)](tests/)
+
 Q2Report is a lightweight Python report builder for creating formatted reports in PDF, XLSX, DOCX, and HTML.
 
 ![Results Screenshot](docs/results.png)
