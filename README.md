@@ -9,7 +9,6 @@ Q2Report is a lightweight Python report builder for creating formatted reports i
 
 ![Results Screenshot](docs/results.png)
 
-
 It combines a report layout (pages, columns, rows, and cells) with named data sets, expressions, styles, images, tables, grouping, headers, and footers.
 
 ## Installation
@@ -154,8 +153,21 @@ Report layouts can be created by writing Python or JSON, or by using a visual ed
 
 ## Running the demos
 
+Clone the repository:
+
 ```bash
-python demo/demo.py
+git clone https://github.com/andreipuchko/q2report.git
 ```
 
-Most individual demo modules expose a `demo(type="pdf", open_output_file=True)` function.
+Change into the project directory:
+
+```bash
+cd q2report
+```
+
+Run a demo from the project root:
+
+```bash
+python -m demo.demo_00
+```
+> Note: demos must be run as modules (python -m ...) from the project root, not as scripts (python demo/demo_00.py). 
