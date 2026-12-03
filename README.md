@@ -137,6 +137,7 @@ See [Report JSON format](docs/json-format.md) for the complete structure and exa
 Report layouts can be created by writing Python or JSON, or by using a visual editor.
 
 **Desktop/offline editor:** Q2Report includes a visual report editor in [q2rad](https://github.com/andreipuchko/q2rad), an offline desktop platform for developing Python desktop applications. Q2Rad can build and edit report layouts and uses the same report structure described in this documentation.
+Q2Rad documentation is available at [q2rad.readgdocs.com](https://q2rad.readgdocs.com).
 
 **Browser editor:** A browser-based SaaS report editor is coming soon at [q2report.com](https://q2report.com).
 
