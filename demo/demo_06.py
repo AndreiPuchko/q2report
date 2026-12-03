@@ -3,7 +3,7 @@ import json
 import os
 
 
-def demo(type="pdf", open_output_file=True):
+def demo(type="docx", open_output_file=True):
     report = Q2Report()
     report.load(open("test_data/test-report-03.json").read())
     data = json.load(open("test_data/test-data-03.json"))

@@ -135,7 +135,7 @@ report_data = {
 }
 
 
-def demo(type="pdf", open_output_file=True):
+def demo(type="docx", open_output_file=True):
     report = Q2Report()
     report.load(report_content)
     report.run(f"temp/repo.{type}", data=report_data, open_output_file=open_output_file)

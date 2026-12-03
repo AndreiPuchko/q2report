@@ -3,7 +3,7 @@ import json
 import os
 
 
-def demo(type="pdf", open_output_file=True):
+def demo(type="docx", open_output_file=True):
     report = Q2Report()
     report.load(open("test_data/test-report-02.json").read())
     # set data grouping

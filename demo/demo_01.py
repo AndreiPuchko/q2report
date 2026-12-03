@@ -7,7 +7,7 @@ def demo_udf():
     return "demo udf"
 
 
-def demo(type="pdf", open_output_file=True):
+def demo(type="docx", open_output_file=True):
     demo_data = {"cursor": []}
 
     # for x in range(100):

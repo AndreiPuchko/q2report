@@ -2,7 +2,7 @@ from q2report.q2report import Q2Report
 import os
 
 
-def demo(type="pdf", open_output_file = True):
+def demo(type="docx", open_output_file = True):
     report = Q2Report()
     report.set_style(report.make_style(border_width="1"))
     report.add_page(page_margin_left=2, page_height=21, page_width=21)

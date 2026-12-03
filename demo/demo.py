@@ -6,9 +6,6 @@ if __name__ == "__main__":
 
 from demo.demo_02 import demo
 
-# TODO: min height for row
-# TODO: parse : in formulae
-
 if __name__ == "__main__":
     # demo("html")
     demo("xlsx")

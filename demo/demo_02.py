@@ -2,7 +2,7 @@ from q2report import Q2Report, Q2Report_rows
 import os
 
 
-def demo(type="pdf", open_output_file=True):
+def demo(type="docx", open_output_file=True):
     image_data = (
         "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABGdBT"
         "UEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAO"
