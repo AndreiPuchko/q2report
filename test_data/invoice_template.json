@@ -1,0 +1,104 @@
+{
+    "pages": [
+        {
+            "columns": [
+                {
+                    "style": {
+                        "border-width": "1"
+                    },
+                    "widths": [
+                        "0",
+                        "4",
+                        "4"
+                    ],
+                    "rows": [
+                        {
+                            "role": "free",
+                            "style": {
+                                "font-size": "18pt",
+                                "font-weight": "bold",
+                                "border-width": "0"
+                            },
+                            "cells": {
+                                "0,0": {
+                                    "data": "INVOICE"
+                                },
+                                "1,0": {
+                                    "data": "Invoice No:",
+                                    "style": {
+                                        "text-align": "right"
+                                    }
+                                },
+                                "1,1": {
+                                    "data": "{rep.d.header.invoice_no}",
+                                    "colspan": 2,
+                                    "style": {
+                                        "text-decoration": "italic"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "role": "table",
+                            "data_source": "items",
+                            "cells": {
+                                "0,0": {
+                                    "data": "{name}"
+                                },
+                                "0,1": {
+                                    "data": "{qty}",
+                                    "style": {
+                                        "text-align": "right"
+                                    },
+                                    "format": "N"
+                                },
+                                "0,2": {
+                                    "data": "{price}",
+                                    "format": "F2",
+                                    "style": {
+                                        "text-align": "right"
+                                    }
+                                }
+                            },
+                            "table_header": {
+                                "role": "table_header",
+                                "style": {
+                                    "font-weight": "bold",
+                                    "text-align": "center"
+                                },
+                                "cells": {
+                                    "0,0": {
+                                        "data": "Item"
+                                    },
+                                    "0,1": {
+                                        "data": "Qty"
+                                    },
+                                    "0,2": {
+                                        "data": "Price"
+                                    }
+                                }
+                            },
+                            "table_footer": {
+                                "role": "table_footer",
+                                "style": {
+                                    "font-weight": "bold",
+                                    "text-align": "right",
+                                    "border-width": "0"
+                                },
+                                "cells": {
+                                    "0,1": {
+                                        "data": "Total"
+                                    },
+                                    "0,2": {
+                                        "data": "{sum:num(price)}",
+                                        "format": "F2"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
