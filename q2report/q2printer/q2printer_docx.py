@@ -554,27 +554,27 @@ class Q2PrinterDocx(Q2Printer):
         return paragraph
 
     def get_vertical_align(self, cell_style):
-        if cell_style["vertical-align"] == "middle":
+        if cell_style.get("vertical-align") == "middle":
             vert_align = '<w:vAlign w:val="center"/>'
-        elif cell_style["vertical-align"] == "bottom":
+        elif cell_style.get("vertical-align") == "bottom":
             vert_align = '<w:vAlign w:val="bottom"/>'
         else:
             vert_align = ""
         return vert_align
 
     def get_horizontal_align(self, cell_style):
-        if cell_style["text-align"] == "center":
+        if cell_style.get("text-align") == "center":
             hor_align = '<w:jc w:val="center"/>'
-        elif cell_style["text-align"] == "right":
+        elif cell_style.get("text-align") == "right":
             hor_align = '<w:jc w:val="right"/>'
-        elif cell_style["text-align"] == "justify":
+        elif cell_style.get("text-align") == "justify":
             hor_align = '<w:jc w:val="both"/>'
         else:
             hor_align = ""
         return hor_align
 
     def get_cell_borders(self, cell_style):
-        border_width = cell_style["border-width"].split(" ")
+        border_width = cell_style.get("border-width", "").split(" ")
         while len(border_width) < 4:
             border_width += border_width
 

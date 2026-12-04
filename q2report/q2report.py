@@ -940,7 +940,7 @@ class Q2Report:
         rows_section_style.update(rows_section.get("style", {}))
         rows_section = deepcopy(rows_section)
         # rows_section["style"] = rows_section_style
-        for cell in rows_section["cells"]:
+        for cell in rows_section.get("cells", {}):
             cell_text = rows_section["cells"][cell].get("data")
             cell_format = rows_section["cells"][cell].get("format", "")
             cell_style = dict(rows_section_style)
@@ -1029,43 +1029,68 @@ class Q2Report:
                 cell_data = ""
         return cell_data, images_list
 
+    def _check_widths(self, columns, rows_section):
+        max_col = max(
+            [
+                int_(x.split(",")[1])
+                + (
+                    int_(rows_section["cells"][x]["colspan"]) - 1
+                    if int_(rows_section["cells"][x].get("colspan", 0))
+                    else 0
+                )
+                for x in rows_section["cells"]
+            ]
+        )
+        # extend cols
+        while max_col > len(columns["widths"]) - 1:
+            columns["widths"].append("0")
+        
+    def _check_heights(self, rows_section):
+        if rows_section.get("heights") is None:
+            rows_section["heights"] = [0]
+        max_row = max(
+            [
+                int_(x.split(",")[0])
+                + (
+                    int_(rows_section["cells"][x]["rowspan"]) - 1
+                    if int_(rows_section["cells"][x].get("rowspan", 0))
+                    else 0
+                )
+                for x in rows_section["cells"]
+            ]
+        )
+        while max_row > len(rows_section.get("heights", [])) - 1:
+            rows_section["heights"].append(f"0")
+
     def _before_run_check(self):
         """
         Perform checks and adjustments before running the report.
         """
-        for page_index, page in enumerate(self.report_content.get("pages", [])):
-            for columns_index, columns in enumerate(page.get("columns", [])):
+        if "style" not in self.report_content:
+            self.report_content["style"] = {}
+        for key, value in self.default_style.items():
+            if key not in self.report_content["style"]:
+                self.report_content["style"][key] = value
+        for page in self.report_content.get("pages", []):
+            for columns in page.get("columns", []):
                 for row_index, rows_section in enumerate(columns.get("rows", [])):
-                    if len(rows_section["cells"]) == 0:
+                    if len(rows_section.get("cells", {})) == 0:
                         continue
-                    max_row = max(
-                        [
-                            int_(x.split(",")[0])
-                            + (
-                                int_(rows_section["cells"][x]["rowspan"]) - 1
-                                if int_(rows_section["cells"][x].get("rowspan", 0))
-                                else 0
-                            )
-                            for x in rows_section["cells"]
-                        ]
-                    )
-                    max_col = max(
-                        [
-                            int_(x.split(",")[1])
-                            + (
-                                int_(rows_section["cells"][x]["colspan"]) - 1
-                                if int_(rows_section["cells"][x].get("colspan", 0))
-                                else 0
-                            )
-                            for x in rows_section["cells"]
-                        ]
-                    )
-                    # extend cols
-                    while max_col > len(columns["widths"]) - 1:
-                        self.add_column(page_index, columns_index)
-                    # extend rows
-                    while max_row > len(rows_section["heights"]) - 1:
-                        self.add_row(page_index, columns_index, rows_index=row_index)
+                    if rows_section.get("heights") is None:
+                        rows_section["heights"] = [0]
+                    self._check_heights(rows_section)
+                    self._check_widths(columns, rows_section)
+                    if rows_section["role"] == "table":
+                        if "table_header" in rows_section:
+                            self._check_heights(rows_section["table_header"])
+                        if "table_footer" in rows_section:
+                            self._check_heights(rows_section["table_footer"])
+                        if "table_groups" in rows_section:
+                            for x in rows_section["table_groups"]:
+                                self._check_heights(x["group_header"])
+                                self._check_heights(x["group_footer"])
+                        else:
+                            rows_section["table_groups"] = []
                 # try to lift up footer
                 footer_index = None
                 for row_index, rows_section in reversed(list(enumerate(columns.get("rows", [])))):
@@ -1119,7 +1144,7 @@ class Q2Report:
                 self.printer.reset_columns(column["widths"])
 
                 for rows_section in column.get("rows", []):
-                    data_set = self.data_sets.get(rows_section["data_source"], [])
+                    data_set = self.data_sets.get(rows_section.get("data_source", ""), [])
                     if rows_section["role"] == "table":
                         if not data_set:
                             continue
@@ -1343,7 +1368,7 @@ class Q2Report:
                 grp["group_footer"]["groupby"].strip(): grp for grp in rows_section["table_groups"]
             }
 
-        if rows_section["groupby"].strip():
+        if rows_section.get("groupby", "").strip():
             rows_section["table_groups"] = []
             for key in rows_section["groupby"].split(","):
                 if key.strip() in rows_section["init_table_groups_index"]:

@@ -341,7 +341,7 @@ class Q2PrinterXlsx(Q2Printer):
     def get_font_id(self, style):
         font_size = num(str(style["font-size"]).replace("pt", ""))
         # font_size = num(str(style["font-size"]).replace("pt", "")) * num(0.93)
-        font_family = style["font-family"]
+        font_family = style.get("font-family", "Arial")
         font_weight = "<b/>" if style.get("font-weight", "") == "bold" else ""
         font_color = f'<color rgb="{css_color_to_rgb(color)}"/>' if (color := style.get("color", "")) else ""
         font_style = f'<name val="{font_family}"/> <sz val="{font_size}"/> {font_color} {font_weight}'
@@ -446,22 +446,22 @@ class Q2PrinterXlsx(Q2Printer):
                 return f'\n\t<c r="{cell_address}" s="{xf_id}"/>'
 
     def get_cell_align(self, cell_style):
-        if cell_style["vertical-align"] == "middle":
+        if cell_style.get("vertical-align") == "middle":
             vertical = 'vertical="center"'
-        elif cell_style["vertical-align"] == "top":
+        elif cell_style.get("vertical-align") == "top":
             vertical = 'vertical="top"'
         else:
             vertical = ""
 
         padding = parse_padding(cell_style["padding"])
 
-        if cell_style["text-align"] == "center":
+        if cell_style.get("text-align") == "center":
             horizontal = 'horizontal="center"'
-        elif cell_style["text-align"] == "right":
+        elif cell_style.get("text-align") == "right":
             horizontal = 'horizontal="right"'
             if padding[1]:
                 horizontal += f""" indent="{int(round(num(padding[1]) / num(0.25)))}" """
-        elif cell_style["text-align"] == "justify":
+        elif cell_style.get("text-align") == "justify":
             horizontal = 'horizontal="justify"'
         else:
             horizontal = ""

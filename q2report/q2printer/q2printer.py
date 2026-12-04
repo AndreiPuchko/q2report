@@ -277,12 +277,12 @@ class Q2Printer:
         for key in spanned_cells:
             start_row = int(key.split(",")[0])
             haha = 0
-            for row in range(start_row, start_row + rows_section["cells"][key]["rowspan"]):
+            for row in range(start_row, start_row + rows_section["cells"][key].get("rowspan", 1)):
                 haha += rows_section["row_height"][row] if rows_section["row_height"][row] else num(0)
                 if row in rows_section["hidden_rows"]:
                     rows_section["hidden_rows"].remove(row)
             rest = spanned_cells[key] - haha
-            for uprow in range(start_row, start_row + rows_section["cells"][key]["rowspan"]):
+            for uprow in range(start_row, start_row + rows_section["cells"][key].get("rowspan", 1)):
                 if rows_section["row_height"][uprow] != 0:
                     continue
                 if rest > rows_section["row_height"][uprow]:
