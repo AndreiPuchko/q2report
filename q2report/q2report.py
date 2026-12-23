@@ -41,7 +41,10 @@ class WHITE_LIST_BROKEN(Exception):
 # TODO: before_print, after_print
 
 
-def q2image(image, width=0, height=0):
+def q2image(image, width=0, height=0, strict_mode=False):
+    if strict_mode and isinstance(image, str) and os.path.isfile(image):
+        return {}
+
     def load_image_data(image):
         if isinstance(image, str) and os.path.isfile(image):
             with open(image, "rb") as f:
@@ -319,16 +322,18 @@ class Q2Report:
         "colspan": 0,
     }
 
-    def __init__(self, style={}):
+    def __init__(self, style={}, strict_mode=False):
         """
         Initialize a Q2Report instance.
 
         Args:
             style (dict, optional): Initial style for the report. Defaults to {}.
+            strict_mode (bool, optional): Only substitute field values and do not read image files.
         """
         self.report_content = {}
         if style:
             self.set_style(style)
+        self.strict_mode = strict_mode
         self.printer = None
         self.params = {}
         self.prevrowdata = {}
@@ -819,9 +824,19 @@ class Q2Report:
         Returns:
             str: Evaluation result.
         """
+        data = self.prevrowdata if self.use_prevrowdata else self.data
+        data.update(self.mydata)
+        if self.strict_mode:
+            match = re.fullmatch(
+                r"(?:num\(\s*(?P<num>[^\W\d]\w*)\s*\)|(?P<field>[^\W\d]\w*))", formula.strip()
+            )
+            if match:
+                field = match.group("field") or match.group("num")
+                if field in data:
+                    return str(data[field])
+            return ""
+
         try:
-            data = self.prevrowdata if self.use_prevrowdata else self.data
-            data.update(self.mydata)
             tree = ast.parse(formula, mode="eval")
             transformer = TotalControlTransformer()
             transformed_tree = transformer.visit(tree)
@@ -982,7 +997,7 @@ class Q2Report:
         def extract_image(formula):
             if fmt := re_image_format_string.findall(formula[0]):
                 formula = [re_image_format_string.sub("}", formula[0])]
-                image_data = q2image(self.formulator(formula))
+                image_data = q2image(self.formulator(formula), strict_mode=self.strict_mode)
                 if image_data == {}:
                     return ""
                 fmt = fmt[0][1:-1]
@@ -1005,7 +1020,7 @@ class Q2Report:
 
         cell_data = re_q2image.sub(extract_image, cell_data)
         if cell_format.startswith("I"):
-            image_data = q2image(re_calc.sub(self.formulator, cell_data))
+            image_data = q2image(re_calc.sub(self.formulator, cell_data), strict_mode=self.strict_mode)
             if image_data != {}:
                 image_data = image_data.split(":")
                 extract_fmt(cell_format, image_data)

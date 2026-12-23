@@ -4,7 +4,7 @@ from io import BytesIO
 import pytest
 from unittest.mock import patch, mock_open
 from q2report import __version__
-from q2report.q2report import Q2Report, Q2Report_rows
+from q2report.q2report import Q2Report, Q2Report_rows, q2image
 from q2report.q2printer import q2printer
 from q2report.q2printer.q2printer_docx import Q2PrinterDocx, points_in_cm as docx_points_in_cm
 from q2report.q2printer.q2printer_xlsx import Q2PrinterXlsx, points_in_cm
@@ -119,6 +119,35 @@ def test_load():
         with patch("os.path.isfile", return_value=True):
             report.load("123")
     report.load("{}")
+
+
+def test_strict_mode_only_substitutes_fields():
+    report = Q2Report(strict_mode=True)
+    report.data.update({"name": "Ada", "price": "12"})
+
+    assert report.evaluator("name") == "Ada"
+    assert report.evaluator("num(price)") == "12"
+    assert report.evaluator("num(price) * 2") == ""
+    assert report.evaluator("missing") == ""
+
+    report.prevrowdata["name"] = "Previous Ada"
+    report.use_prevrowdata = True
+    assert report.evaluator("name") == "Previous Ada"
+
+    assert Q2Report().evaluator("num(12) * 2") == "24"
+
+
+def test_strict_mode_does_not_open_image_paths(tmp_path, monkeypatch):
+    image_path = tmp_path / "private.png"
+    image_path.write_bytes(b"not an image")
+
+    def reject_file_open(*args, **kwargs):
+        raise AssertionError("strict mode must not open image files")
+
+    monkeypatch.setattr("builtins.open", reject_file_open)
+
+    assert q2image(str(image_path), strict_mode=True) == {}
+    assert q2image(image_data, strict_mode=True).startswith(image_data + ":")
 
 
 def test_report():
