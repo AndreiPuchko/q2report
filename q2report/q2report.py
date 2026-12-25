@@ -12,18 +12,17 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
-from copy import deepcopy
-from q2report.q2printer.q2printer import Q2Printer, get_printer
-from q2report.q2utils import num, Q2Heap, int_, today, float_, reDecimal, reNumber, TotalControlTransformer
-
-import ast
-import json
-import re
-import os
-import html
 import base64
 import datetime
-import builtins
+import html
+import json
+import os
+import re
+from copy import deepcopy
+
+from q2report.q2printer.q2printer import Q2Printer, get_printer
+from q2report.q2utils import Q2Heap, int_, num, reDecimal, reNumber
+from q2report.safe_eval import safe_eval
 
 re_calc = re.compile(r"\{.*?\}")
 re_q2image = re.compile(r"\{q2image\s*\(\s*.*?\s*\)\}|\{.*\:I.*\}")
@@ -110,6 +109,13 @@ WHITE_LIST = {
     "q2image": q2image,
     "image": q2image,
 }
+
+
+def _strict_q2image(image, width=0, height=0):
+    return q2image(image, width, height, strict_mode=True)
+
+
+STRICT_WHITE_LIST = dict(WHITE_LIST, q2image=_strict_q2image, image=_strict_q2image)
 
 
 def set_engine(engine2="Qt"):
@@ -328,7 +334,7 @@ class Q2Report:
 
         Args:
             style (dict, optional): Initial style for the report. Defaults to {}.
-            strict_mode (bool, optional): Only substitute field values and do not read image files.
+            strict_mode (bool, optional): Evaluate only safe formula expressions and do not read local image files.
         """
         self.report_content = {}
         if style:
@@ -826,44 +832,15 @@ class Q2Report:
         """
         data = self.prevrowdata if self.use_prevrowdata else self.data
         data.update(self.mydata)
+        functions = WHITE_LIST
         if self.strict_mode:
-            match = re.fullmatch(
-                r"(?:num\(\s*(?P<num>[^\W\d]\w*)\s*\)|(?P<field>[^\W\d]\w*))", formula.strip()
-            )
-            if match:
-                field = match.group("field") or match.group("num")
-                if field in data:
-                    return str(data[field])
-            return ""
-
+            # no application callables, q2image never opens files
+            functions = STRICT_WHITE_LIST
+            data = {k: v for k, v in data.items() if not callable(v)}
         try:
-            tree = ast.parse(formula, mode="eval")
-            transformer = TotalControlTransformer()
-            transformed_tree = transformer.visit(tree)
-            ast.fix_missing_locations(transformed_tree)
-
-            compiled_code = compile(transformed_tree, "", "eval")
-            eval_globals = {"__builtins__": None}
-            eval_locals = {}
-            for ph_name, info in transformer.placeholders.items():
-                item_type = info["type"]
-                original_value = info["value"]
-                if item_type == "function":
-                    if original_value in WHITE_LIST:
-                        eval_locals[ph_name] = WHITE_LIST[original_value]
-                    elif original_value in data:
-                        eval_locals[ph_name] = data[original_value]
-                    else:
-                        raise WHITE_LIST_BROKEN(f"Function '{original_value}' is not allowed!")
-                elif item_type == "variable":
-                    eval_locals[ph_name] = data.get(original_value, "")
-                elif item_type == "data_chain":
-                    safe_locals = {"rep": self}
-                    safe_locals.update(data)
-                    eval_locals[ph_name] = eval(original_value, eval_globals, safe_locals)
-            rez = str(eval(compiled_code, eval_globals, eval_locals))
-        except BaseException as e:
-            rez = f"Evaluating error: {formula} - {e}"
+            rez = str(safe_eval(formula, data, functions, rep=self))
+        except Exception as e:
+            rez = "" if self.strict_mode else f"Evaluating error: {formula} - {e}"
         return rez
 
     def _format_cell_text(self, cell):

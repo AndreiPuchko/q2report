@@ -121,14 +121,19 @@ def test_load():
     report.load("{}")
 
 
-def test_strict_mode_only_substitutes_fields():
+def test_strict_mode_evaluates_safe_expressions():
     report = Q2Report(strict_mode=True)
-    report.data.update({"name": "Ada", "price": "12"})
+    report.data.update({"name": "Ada", "price": "12", "items": ["first"]})
 
     assert report.evaluator("name") == "Ada"
     assert report.evaluator("num(price)") == "12"
-    assert report.evaluator("num(price) * 2") == ""
+    assert report.evaluator("num(price) * 2") == "24"
+    assert report.evaluator("num(price) if name == 'Ada' else 0") == "12"
+    assert report.evaluator("items[0]") == "first"
     assert report.evaluator("missing") == ""
+
+    report.set_data(lambda: "not allowed", name="application_function")
+    assert report.evaluator("application_function()") == ""
 
     report.prevrowdata["name"] = "Previous Ada"
     report.use_prevrowdata = True

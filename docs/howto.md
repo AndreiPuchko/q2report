@@ -486,13 +486,13 @@ The expression evaluator allows a limited set of functions:
 
 `q2image(image, width=0, height=0)` (also available as `image`) accepts an image file path or Base64 data. Width and height are in centimeters. If both are omitted, the image uses the containing cell's column width and its height is calculated from the image's aspect ratio, just like `format="I"`. If only one dimension is specified, the other is calculated to preserve the aspect ratio. If both are specified, the image may be stretched.
 
-For reports that should only substitute already-available field values, enable strict mode:
+To evaluate formulas without executing application-provided callables, enable strict mode:
 
 ```python
 report = Q2Report(strict_mode=True)
 ```
 
-In strict mode, formulas may contain only a field name or `num(field)`; other expressions and function calls produce an empty value. Local image paths are not read, so supply images as Base64 data.
+Strict mode evaluates formulas with a restricted interpreter. It supports field names, dictionary/list lookups, arithmetic, comparisons, boolean and conditional expressions, and the listed formula functions (`abs`, `min`, `max`, `len`, `round`, `num`, `q2image`/`image`). For example, `{num(price) * num(qt)}` is evaluated normally. Functions supplied through report data are not callable, and unsupported formulas produce an empty value. Local image paths are not read, so supply images as Base64 data.
 
 Call a Python function stored on the report with `report.set_data()`:
 

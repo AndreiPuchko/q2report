@@ -18,7 +18,7 @@ from q2report.version import __version__
 Q2Report(style=None, strict_mode=False)
 ```
 
-Creates a report. `style` is an optional report-level style dictionary. With `strict_mode=True`, formulas only substitute a field name or `num(field)` from the current data row, without evaluating expressions. Local image file paths are not read; provide image data as Base64 instead. The default `False` preserves normal formula and image handling.
+Creates a report. `style` is an optional report-level style dictionary. With `strict_mode=True`, formulas are evaluated by a restricted interpreter: field values and dictionary/list lookups, arithmetic, comparisons, boolean and conditional expressions, and the documented built-in formula functions are allowed. Functions supplied by application data are not called. Local image file paths are not read; provide image data as Base64 instead. The default `False` preserves normal formula and image handling.
 
 ### Style methods
 
