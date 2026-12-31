@@ -162,8 +162,53 @@ Each entry in a column section's `rows` array describes a rows section:
 | `table_groups` | Group-header and group-footer definitions. |
 | `table_header` | Optional rows section rendered before table data. |
 | `table_footer` | Optional rows section rendered after table data. |
-| `print_when` / `print_after` | Optional print conditions. |
-| `new_page_before` / `new_page_after` | Page break before or after the section: `true`, `false` or a formula such as `_row_number % 20 == 0`. In a table the flags apply to every row. |
+| `print_when` | Print condition: a formula. See [Conditional printing](#conditional-printing). |
+| `print_after` | Reserved. Stored in the report, not processed by the renderer. |
+| `new_page_before` / `new_page_after` | Page break before or after the section: `true`, `false` or a formula. See [Page breaks](#page-breaks). |
+
+## Conditional printing
+
+A section is printed only if its `print_when` formula is true. An empty value means "always print". Braces are optional: `"num(amount) > 0"` and `"{num(amount) > 0}"` are the same.
+
+```json
+{ "role": "table", "data_source": "sequence", "print_when": "num(n) % 2 == 0" }
+```
+
+- A result of `0`, `False`, `None` or an empty string hides the section.
+- In a `table` section the condition is checked for every data row. It does not apply to the table header, table footer or group sections: each of them has its own `print_when`.
+- Cells of a hidden section are still calculated, and hidden table rows are still included in totals. To total only the printed rows, repeat the condition in the aggregate: `{sum:num(n) if num(n) % 2 == 0 else 0}`.
+- If the formula fails, the section is not printed and a warning is logged. In strict mode there is no warning.
+
+## Page breaks
+
+`new_page_before` and `new_page_after` accept `true`, `false` or a formula with the same syntax as `print_when`.
+
+| Task | Section | Property and value |
+|---|---|---|
+| Start a section on a new page | any | `"new_page_before": true` |
+| 20 rows per page | `table` | `"new_page_after": "_row_number % 20 == 0 and _row_number < _row_count"` |
+| Each group on a new page | `group_header` | `"new_page_before": "_group_number > 1"` |
+| Break before a large record only | `table` | `"new_page_before": "num(lines_count) > 10"` |
+
+- In a `table` section the flags apply to every data row: `true` prints one row per page. To start the whole table on a new page, set `new_page_after` on the section before it.
+- A break before the first printed row is made before the table header.
+- A break never produces an empty page: `new_page_before` on the first section and `new_page_after` on the last one do nothing, and "after" followed by "before" gives one break.
+- A section hidden by `print_when` neither causes a break nor cancels a pending one.
+- `new_page_after` is evaluated with the data of the section just printed.
+- The flags are ignored for `header`, `footer` and `table_header` sections.
+- `_row_number` counts all data rows, including hidden ones. The flags of a hidden row are not evaluated, so do not count rows with `_row_number` in a table that also has `print_when`: a break on a hidden row never happens.
+- If the formula fails, there is no break and a warning is logged. In strict mode there is no warning.
+
+Output differences:
+
+| Format | Page break |
+|---|---|
+| PDF | New page; page header, page footer and table header are repeated. |
+| DOCX | Page break; the table header is repeated. |
+| HTML | Takes effect when the page is printed; the table header is repeated. |
+| XLSX | Manual row break on the worksheet. |
+
+See [`demo/demo_15.py`](../demo/demo_15.py) (page breaks) and [`demo/demo_16.py`](../demo/demo_16.py) (`print_when`).
 
 ## Cell object
 
@@ -198,6 +243,10 @@ Cells are stored in a rows object's `cells` dictionary. The key is a zero-based 
 | `rowspan` | Number of rows covered by the cell. |
 | `colspan` | Number of columns covered by the cell. |
 | `name` | Optional formula name for table aggregators. |
+
+### Numbers
+
+Set `format` to `N` or `F` (optionally with the number of decimals: `N2`, `F2`) to write a numeric cell in XLSX. The cell must contain the value only: `"{n}"` becomes a number, `"Total: {n}"` stays a text. In PDF, HTML and DOCX a zero is printed as an empty cell unless the format contains `Z` (`NZ`, `N2Z`); XLSX keeps the number. A row with automatic height in which all cells are empty is collapsed.
 
 ## Table structure
 

@@ -400,8 +400,8 @@ rows = Q2Report_rows(
 | `data_source` | Name of a dataset passed to `run()`. Required for a data-bound `table` section. |
 | `groupby` | Grouping fields used by group header or footer sections. |
 | `table_groups` | Group definitions, usually created with `add_table_group()`. |
-| `print_when` | Optional print condition stored in the report definition. |
-| `print_after` | Optional post-print condition stored in the report definition. |
+| `print_when` | Print condition: a formula. Empty means always print. |
+| `print_after` | Reserved. Stored in the report, not processed by the renderer. |
 | `new_page_before` | Start a new page before the section: boolean or formula. |
 | `new_page_after` | Start a new page after the section: boolean or formula. |
 | `table_header` | Optional table-header `Q2Report_rows` section. |
@@ -464,6 +464,20 @@ rows.set_row_height(1, "0-0")
 
 As with `add_row()`, `0` or an empty height allows automatic sizing.
 
+## Print sections conditionally and break pages
+
+```python
+table = Q2Report_rows(
+    role="table",
+    data_source="sequence",
+    print_when="num(n) % 2 == 0",  # print even rows only
+    new_page_before="num(n) == 50",  # start a new page at this row
+)
+table.set_cell(0, 0, "{n}", format="N")
+```
+
+In a table both settings are checked for every data row, and hidden rows are still included in totals. The full rules are described in [Conditional printing](json-format.md#conditional-printing) and [Page breaks](json-format.md#page-breaks).
+
 ## Use formulas
 
 Cell text can contain formulas inside braces.
@@ -521,7 +535,7 @@ Pass a value format in `format=`.
 
 Zero values are hidden unless the format contains `Z`.
 
-In XLSX output, both `F` and `N` formats write the cell as a numeric value. This preserves formulas and calculations in the generated workbook. `F` and `F2` include thousand separators in the display, while `N` and `N2` do not.
+In XLSX output, both `F` and `N` formats write the cell as a numeric value, provided the cell contains only the value (a label in the same cell makes it a text). This preserves formulas and calculations in the generated workbook. `F` and `F2` include thousand separators in the display, while `N` and `N2` do not.
 
 ```python
 table.set_cell(0, 1, "{price}", format="F2")

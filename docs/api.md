@@ -249,8 +249,9 @@ table = Q2Report_rows(
 | `data_source` | Dataset name used by a `table` section. |
 | `groupby` | Grouping field or fields. |
 | `table_groups` | Group header/footer definitions. |
-| `print_when`, `print_after` | Conditional-print metadata stored in the section. |
-| `new_page_before`, `new_page_after` | Page-break metadata stored in the section. |
+| `print_when` | Formula; the section is printed only if it is true. See [Conditional printing](json-format.md#conditional-printing). |
+| `print_after` | Reserved; not processed by the renderer. |
+| `new_page_before`, `new_page_after` | Page break before or after the section: boolean or formula. See [Page breaks](json-format.md#page-breaks). |
 | `table_header` | Initial table-header section. |
 | `table_footer` | Initial table-footer section. |
 
