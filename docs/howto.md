@@ -2,6 +2,28 @@
 
 This guide demonstrates the report-building patterns used by the files in [`demo/`](../demo/) and [`test_data/`](../test_data/).
 
+## Contents
+
+- [Create a report](#create-a-report)
+- [Add pages](#add-pages)
+- [Add columns](#add-columns)
+- [Add rows and cells](#add-rows-and-cells)
+- [Merge cells](#merge-cells)
+- [Style cells and sections](#style-cells-and-sections)
+- [Bind data](#bind-data)
+- [What `Q2Report_rows` is](#what-q2report_rows-is)
+- [Print sections conditionally and break pages](#print-sections-conditionally-and-break-pages)
+- [Use formulas](#use-formulas)
+- [Format values](#format-values)
+- [Add rich text](#add-rich-text)
+- [Embed images](#embed-images)
+- [Create table headers and footers](#create-table-headers-and-footers)
+- [Aggregate table values](#aggregate-table-values)
+- [Group table rows](#group-table-rows)
+- [Load report JSON](#load-report-json)
+- [Visual report editors](#visual-report-editors)
+- [Export a report](#export-a-report)
+
 ## Create a report
 
 Import `Q2Report` and optionally `Q2Report_rows`.
