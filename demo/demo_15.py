@@ -1,8 +1,8 @@
 """Page breaks demo: new_page_before, new_page_after, print_when.
 
-python demo/demo_13.py            # build temp/repo.pdf and open it
-python demo/demo_13.py docx       # or html, xlsx
-python demo/demo_13.py check      # build a PDF and compare the text of every page (needs pypdf)
+python demo/demo_15.py            # build temp/repo.pdf and open it
+python demo/demo_15.py docx       # or html, xlsx
+python demo/demo_15.py check      # build a PDF and compare the text of every page (needs pypdf)
 """
 
 import sys
@@ -85,7 +85,7 @@ report_content = {
                                         "",
                                         style=BOLD,
                                         groupby="category",
-                                        new_page_before=True,
+                                        new_page_before="_group_number > 1",
                                     ),
                                     "group_footer": rows(
                                         "group_footer",
@@ -109,7 +109,31 @@ report_content = {
                             "table_header": rows("table_header", "LABELS", "", style=BOLD),
                             "table_groups": [],
                         },
-                        # 8. after on the very last section: no empty page
+                        # 8. computed "after": two rows per page. "before" is true for the
+                        #    first row only, so the break goes before the table header
+                        {
+                            "role": "table",
+                            "data_source": "chunks",
+                            "heights": ["0-0"],
+                            "new_page_before": "_row_number == 1",
+                            "new_page_after": "_row_number % 2 == 0 and _row_number < _row_count",
+                            "style": BOX,
+                            "cells": {"0,0": {"data": "{name}"}},
+                            "table_header": rows("table_header", "CHUNKS", "", style=BOLD),
+                            "table_groups": [],
+                        },
+                        # 9. computed "before": only a big row starts a new page
+                        {
+                            "role": "table",
+                            "data_source": "orders",
+                            "heights": ["0-0"],
+                            "new_page_before": "num(lines_count) > 10",
+                            "style": BOX,
+                            "cells": {"0,0": {"data": "{name}"}, "0,1": {"data": "{lines_count}"}},
+                            "table_header": rows("table_header", "ORDERS", "Lines", style=BOLD),
+                            "table_groups": [],
+                        },
+                        # 10. after on the very last section: no empty page
                         free("THE END", new_page_after=True),
                         rows("footer", "footer", ""),
                     ],
@@ -122,6 +146,12 @@ report_content = {
 report_data = {
     "lines": [{"name": f"Item {n}", "amount": str(n * 10)} for n in range(1, 5)],
     "labels": [{"name": "Label 1"}, {"name": "Label 2"}],
+    "chunks": [{"name": f"Chunk {n}"} for n in range(1, 6)],
+    "orders": [
+        {"name": "Order 1", "lines_count": "1"},
+        {"name": "Order 2", "lines_count": "25"},
+        {"name": "Order 3", "lines_count": "2"},
+    ],
     # must be sorted by the grouping field
     "grouped": [
         {"category": category, "name": f"{category}-{n}", "amount": str(n)}
@@ -139,7 +169,11 @@ EXPECTED = [
     ["GROUPS", "Group B", "B-2", "Subtotal"],
     ["GROUPS", "Group C", "C-2", "Grand total"],
     ["LABELS", "Label 1"],
-    ["LABELS", "Label 2", "THE END"],
+    ["LABELS", "Label 2"],
+    ["CHUNKS", "Chunk 1", "Chunk 2"],
+    ["CHUNKS", "Chunk 3", "Chunk 4"],
+    ["CHUNKS", "Chunk 5", "ORDERS", "Order 1"],
+    ["ORDERS", "Order 2", "Order 3", "THE END"],
 ]
 
 

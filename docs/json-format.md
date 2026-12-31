@@ -163,7 +163,7 @@ Each entry in a column section's `rows` array describes a rows section:
 | `table_header` | Optional rows section rendered before table data. |
 | `table_footer` | Optional rows section rendered after table data. |
 | `print_when` / `print_after` | Optional print conditions. |
-| `new_page_before` / `new_page_after` | Optional page-break settings. |
+| `new_page_before` / `new_page_after` | Page break before or after the section: `true`, `false` or a formula such as `_row_number % 20 == 0`. In a table the flags apply to every row. |
 
 ## Cell object
 

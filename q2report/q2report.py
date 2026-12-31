@@ -955,35 +955,64 @@ class Q2Report:
                 return
             body = rows_section.get("role") not in ("header", "footer", "table_header")
             if body:
-                self._apply_page_break(rows_section)
+                before = self._flag(rows_section, "new_page_before")
+                after = self._flag(rows_section, "new_page_after")
+                self._apply_page_break(before)
             self.printer.render_rows_section(rows_section, rows_section_style, self.outline_level)
             if body:
                 self.page_has_content = True
-                self.pending_page_break = self._flag(rows_section, "new_page_after")
+                self.pending_page_break = after
         elif not visible:
             return 0
         else:
             Q2Printer.render_rows_section(self.printer, rows_section, rows_section_style, self.outline_level)
             return rows_section["section_height"]
 
-    def _flag(self, rows_section, name):
-        return str(rows_section.get(name) or "").strip().lower() not in ("", "0", "false")
-
-    def _print_when(self, rows_section):
-        formula = str(rows_section.get("print_when") or "").strip()
+    def _condition(self, value, name):
+        """True if a formula (with or without braces) gives a true value."""
+        formula = str(value).strip()
         if formula.startswith("{") and formula.endswith("}"):
             formula = formula[1:-1].strip()
-        if not formula:
-            return True
         result = self.evaluator(formula)
         if result.startswith("Evaluating error"):
-            logging.warning("print_when: %s", result)
+            logging.warning("%s: %s", name, result)
             return False
         return result.strip() not in ("", "0", "0.0", "False", "None")
 
-    def _apply_page_break(self, rows_section):
+    def _flag(self, rows_section, name):
+        """Page-break flag: a boolean or a formula."""
+        value = rows_section.get(name)
+        if isinstance(value, bool) or value is None:
+            return bool(value)
+        text = str(value).strip().lower()
+        if text in ("", "false", "0"):
+            return False
+        if text == "true":
+            return True
+        return self._condition(value, name)
+
+    def _print_when(self, rows_section):
+        formula = str(rows_section.get("print_when") or "").strip()
+        return not formula or self._condition(formula, "print_when")
+
+    def _break_before_table(self, rows_section, data_set):
+        """Is a break needed before the table header? Checked against the first printed row."""
+        saved = dict(self.data)
+        self.use_prevrowdata = False
+        wanted = False
+        for number, row in enumerate(data_set, 1):
+            self.data.update(row)
+            self.data["_row_number"] = number
+            if self._print_when(rows_section):
+                wanted = self._flag(rows_section, "new_page_before")
+                break
+        self.data.clear()
+        self.data.update(saved)
+        return wanted
+
+    def _apply_page_break(self, before):
         """Start a new page if requested, never leaving an empty one behind."""
-        wanted = self.pending_page_break or self._flag(rows_section, "new_page_before")
+        wanted = self.pending_page_break or before
         self.pending_page_break = False
         if wanted and self.page_has_content:
             self.page_has_content = False
@@ -1190,8 +1219,7 @@ class Q2Report:
                         self._aggregators_reset(rows_section)
                         # if hasattr(data_set, "len"):
                         self.data["_row_count"] = len(data_set)
-                        first_row_break = self._flag(rows_section, "new_page_before")
-                        self._apply_page_break(rows_section)
+                        self._apply_page_break(self._break_before_table(rows_section, data_set))
                         self._render_table_header(rows_section, column_style)
 
                         # self.current_data_set += 1
@@ -1202,11 +1230,7 @@ class Q2Report:
 
                             self._render_table_groups(rows_section, column_style)
                             self.outline_level += 1
-                            row_section = rows_section
-                            if first_row_break:  # already done before the table header
-                                row_section = dict(rows_section, new_page_before=False)
-                                first_row_break = not self._print_when(rows_section)
-                            self.render_rows_section(row_section, column_style)
+                            self.render_rows_section(rows_section, column_style)
                             self._aggregators_calc()
                             self.outline_level -= 1
                             self.prevrowdata.update(data_row)

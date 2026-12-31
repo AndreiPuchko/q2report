@@ -402,8 +402,8 @@ rows = Q2Report_rows(
 | `table_groups` | Group definitions, usually created with `add_table_group()`. |
 | `print_when` | Optional print condition stored in the report definition. |
 | `print_after` | Optional post-print condition stored in the report definition. |
-| `new_page_before` | Reserved page-break setting. |
-| `new_page_after` | Reserved page-break setting. |
+| `new_page_before` | Start a new page before the section: boolean or formula. |
+| `new_page_after` | Start a new page after the section: boolean or formula. |
 | `table_header` | Optional table-header `Q2Report_rows` section. |
 | `table_footer` | Optional table-footer `Q2Report_rows` section. |
 
