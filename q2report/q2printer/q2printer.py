@@ -294,6 +294,9 @@ class Q2Printer:
     def render_rows_section(self, rows_section, style, outline_level):
         self.calculate_real_sizes(rows_section, style)
 
+    def force_new_page(self):
+        pass
+
     def reset_page(
         self,
         page_width=21.0,

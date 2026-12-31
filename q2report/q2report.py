@@ -16,6 +16,7 @@ import base64
 import datetime
 import html
 import json
+import logging
 import os
 import re
 from copy import deepcopy
@@ -947,11 +948,46 @@ class Q2Report:
                     self.data[cell_name] = rows_section["cells"][cell]["data"]
                     self.prevrowdata[cell_name] = rows_section["cells"][cell]["data"]
                 self._format_cell_text(rows_section["cells"][cell])
+        # cells are calculated above even for hidden sections: named cells feed the totals
+        visible = self._print_when(rows_section)
         if get_section_height is None:
+            if not visible:
+                return
+            body = rows_section.get("role") not in ("header", "footer", "table_header")
+            if body:
+                self._apply_page_break(rows_section)
             self.printer.render_rows_section(rows_section, rows_section_style, self.outline_level)
+            if body:
+                self.page_has_content = True
+                self.pending_page_break = self._flag(rows_section, "new_page_after")
+        elif not visible:
+            return 0
         else:
             Q2Printer.render_rows_section(self.printer, rows_section, rows_section_style, self.outline_level)
             return rows_section["section_height"]
+
+    def _flag(self, rows_section, name):
+        return str(rows_section.get(name) or "").strip().lower() not in ("", "0", "false")
+
+    def _print_when(self, rows_section):
+        formula = str(rows_section.get("print_when") or "").strip()
+        if formula.startswith("{") and formula.endswith("}"):
+            formula = formula[1:-1].strip()
+        if not formula:
+            return True
+        result = self.evaluator(formula)
+        if result.startswith("Evaluating error"):
+            logging.warning("print_when: %s", result)
+            return False
+        return result.strip() not in ("", "0", "0.0", "False", "None")
+
+    def _apply_page_break(self, rows_section):
+        """Start a new page if requested, never leaving an empty one behind."""
+        wanted = self.pending_page_break or self._flag(rows_section, "new_page_before")
+        self.pending_page_break = False
+        if wanted and self.page_has_content:
+            self.page_has_content = False
+            self.printer.force_new_page()
 
     def extract_images(self, cell_data, cell_format):
         """
@@ -1121,9 +1157,15 @@ class Q2Report:
         self.printer.q2report = self
         report_style = dict(self.report_content.get("style", self.default_style))
 
+        self.page_has_content = False
+        self.pending_page_break = False
+
         pages = self.report_content.get("pages", [])
         for index, page in enumerate(pages):
             self.printer.reset_page(**{x: page[x] for x in page if x.startswith("page_")})
+
+            self.page_has_content = False
+            self.pending_page_break = False
 
             page_style = dict(report_style)
             page_style.update(page.get("style", {}))
@@ -1134,6 +1176,9 @@ class Q2Report:
                 column_style = dict(page_style)
                 column_style.update(column.get("style", {}))
                 self.printer.reset_columns(column["widths"])
+                if self.printer.output_type == "xlsx":  # every column section is a new sheet
+                    self.page_has_content = False
+                    self.pending_page_break = False
 
                 for rows_section in column.get("rows", []):
                     data_set = self.data_sets.get(rows_section.get("data_source", ""), [])
@@ -1145,6 +1190,8 @@ class Q2Report:
                         self._aggregators_reset(rows_section)
                         # if hasattr(data_set, "len"):
                         self.data["_row_count"] = len(data_set)
+                        first_row_break = self._flag(rows_section, "new_page_before")
+                        self._apply_page_break(rows_section)
                         self._render_table_header(rows_section, column_style)
 
                         # self.current_data_set += 1
@@ -1155,7 +1202,11 @@ class Q2Report:
 
                             self._render_table_groups(rows_section, column_style)
                             self.outline_level += 1
-                            self.render_rows_section(rows_section, column_style)
+                            row_section = rows_section
+                            if first_row_break:  # already done before the table header
+                                row_section = dict(rows_section, new_page_before=False)
+                                first_row_break = not self._print_when(rows_section)
+                            self.render_rows_section(row_section, column_style)
                             self._aggregators_calc()
                             self.outline_level -= 1
                             self.prevrowdata.update(data_row)
@@ -1294,7 +1345,11 @@ class Q2Report:
             if agg["groupby_values"] != group_value:
                 self.outline_level += 1
                 self.data["_group_number"] = agg["_group_number"]
-                self.render_rows_section(group_set["group_header"], column_style)
+                group_header = group_set["group_header"]
+                if self.current_data_set_row_number == 0:
+                    # no break between the table header and the first group
+                    group_header = dict(group_header, new_page_before=False)
+                self.render_rows_section(group_header, column_style)
 
     def _render_table_footer(self, rows_section, column_style):
         """

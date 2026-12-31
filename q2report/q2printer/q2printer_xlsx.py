@@ -136,11 +136,17 @@ class Q2PrinterXlsx(Q2Printer):
                     len(self.xlsx_sheets[x]["spans"]),
                     merges,
                 )
+            page = self.xlsx_sheets[x]["page"]
+            if breaks := self.xlsx_sheets[x]["row_breaks"]:
+                page += '<rowBreaks count="%s" manualBreakCount="%s">' % (len(breaks), len(breaks))
+                page += "".join(f'<brk id="{row}" max="16383" man="1"/>' for row in breaks)
+                page += "</rowBreaks>"
+
             zipf.writestr(
                 "xl/worksheets/sheet%s.xml" % (x + 1),
                 (
                     xlsx_parts["xl/worksheets/sheet.xml"]
-                    % (self.xlsx_sheets[x]["cols"], sheet_data, merges, self.xlsx_sheets[x]["page"], drawing)
+                    % (self.xlsx_sheets[x]["cols"], sheet_data, merges, page, drawing)
                 ),
             )
 
@@ -157,6 +163,9 @@ class Q2PrinterXlsx(Q2Printer):
         )
 
         zipf.close()
+
+    def force_new_page(self):
+        self.current_sheet["row_breaks"].append(self.sheet_current_row - 1)
 
     def reset_columns(self, widths):
         super().reset_columns(widths)
@@ -189,6 +198,7 @@ class Q2PrinterXlsx(Q2Printer):
         )
         self.current_sheet["sheetData"] = []
         self.current_sheet["spans"] = []
+        self.current_sheet["row_breaks"] = []
 
     def close_xlsx_sheet(self):
         if self.current_sheet:

@@ -207,6 +207,13 @@ class Q2PrinterDocx(Q2Printer):
 
         return page_param_xml
 
+    def force_new_page(self):
+        self.close_docx_table()
+        # the paragraph that follows a table carries the break
+        self.document[-1] = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n'
+        self.open_docx_table()
+        self.q2report._render_table_header()
+
     def reset_columns(self, widths=None):
         self.close_docx_table()
         if widths:

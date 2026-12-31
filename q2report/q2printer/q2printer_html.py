@@ -68,6 +68,12 @@ class Q2PrinterHtml(Q2Printer):
         style = '<style type="text/css"> @page {size:' + size + "margin:" + margin + "}" + "</style>"
         self.html.append(style)
 
+    def force_new_page(self):
+        self.close_html_table()
+        self.html.append('<div style="break-before: page"></div>')
+        self.open_html_table()
+        self.q2report._render_table_header()
+
     def reset_columns(self, widths=None):
         self.close_html_table()
         if widths:
